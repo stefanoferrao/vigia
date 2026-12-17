@@ -30,6 +30,11 @@ möchtest, CPU, RAM und GPU in derselben Zeile.
   Anbieter das Fenster, das zählt — 5-Stunden-Sitzung, wöchentlich, monatlich — oder ein Limit des
   Tarifs selbst, wie `Fable (7d)` bei Claude; im selben Untermenü deaktivierst du mit
   **Diese CLI überwachen** einen Anbieter. Standard ist das am stärksten verbrauchte.
+- **Limit-Darstellung (optional)**: Unter *Limit-Darstellung* ersetzt du die Zahlen durch
+  kreisförmige Ringe — Doppelring (5h außen, Woche innen), geteilter Ring (Hälften) oder
+  zwei Ringe nebeneinander — mit den Prozentwerten rechts (5h oben, Woche unten). Es gibt
+  auch nur den 5h-Ring, nur den Wochen-Ring oder die klassische Ansicht; gilt für alle
+  Anbieter, die beide Fenster melden.
 - **Inselmodus**: Dock die Pille am oberen Rand wie eine *Dynamic Island* — nur ein schmaler
   Streifen ist sichtbar; er öffnet sich beim Darüberfahren mit der Maus (oder per Klick, der ihn offen fixiert).
   Die Insel lässt sich frei ziehen und **rastet an der nächsten Kante ein** (oben, unten, links oder rechts). *Position der Insel* bietet 12 Andockplätze (Kante × Position entlang der Kante).
@@ -118,6 +123,7 @@ alert_warn = 60         # icon_style = "alert": ab hier bernstein
 alert_critical = 80     # ... und ab hier rot
 hide_providers = ""     # durch Komma getrennte IDs: "openai,gemini"
 hide_system = ""        # "cpu,ram,gpu", um Systemelemente auszublenden
+limit_style = "classic" # classic | ring_5h | ring_weekly | double | split | twin
 
 [overlay.metrics]       # welches Limit jeder Anbieter zeigt (Standard: die höchste Nutzung)
 anthropic = "Weekly (7d)"

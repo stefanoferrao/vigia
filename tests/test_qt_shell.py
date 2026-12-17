@@ -60,6 +60,54 @@ class RenderTests(unittest.TestCase):
 
 
 @unittest.skipUnless(HAVE_QT, "PySide6 indisponível")
+class RingReadingTests(unittest.TestCase):
+    class FakeConfig:
+        def t(self, key, **kwargs):
+            return vigia_qt.core.translate("pt", key, **kwargs)
+
+    class FakePill:
+        def __init__(self):
+            self.app = SimpleNamespace(config=RingReadingTests.FakeConfig())
+            self.css = vigia_qt.SIZES["medium"]
+            self.shown_memory = {}
+            self.crit_memory = {}
+            self.tint_memory = {}
+            self.pulse_value = 0.0
+
+        def reading_colors(self, percent):
+            return ("#e6e6ec", "#8b93ff", False)
+
+        def pulse_running(self):
+            return False
+
+    @classmethod
+    def setUpClass(cls):
+        cls.app = QApplication.instance() or QApplication([])
+
+    def metrics(self):
+        return [
+            {"window": "5h", "label": "Codex 5h", "percent": 2, "value": "2%"},
+            {"window": "weekly", "label": "Codex weekly", "percent": 83, "value": "83%"},
+        ]
+
+    def test_all_ring_styles_render_and_layer_5h_over_weekly(self):
+        from PySide6.QtGui import QPixmap
+        for style in ("double", "split", "twin", "ring_5h", "ring_weekly"):
+            with self.subTest(style=style):
+                widget = vigia_qt.RingReading(
+                    self.FakePill(), "provider:openai", style, self.metrics())
+                self.assertGreater(widget.width(), widget.ring_d)
+                self.assertEqual([item["window"] for item in widget.items],
+                                 ["5h", "weekly"])
+                pixmap = QPixmap(widget.size())
+                pixmap.fill(vigia_qt.Qt.transparent)
+                widget.render(pixmap)
+                self.assertFalse(pixmap.isNull())
+                self.assertEqual(widget.items[0]["short"], "5h")
+                self.assertEqual(widget.items[1]["short"], "sem")
+
+
+@unittest.skipUnless(HAVE_QT, "PySide6 indisponível")
 class ProviderToggleTests(unittest.TestCase):
     class FakeAction:
         def __init__(self, checked):

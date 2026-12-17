@@ -21,7 +21,7 @@ import urllib.request
 from datetime import datetime
 
 APP_NAME = "VigIA"
-VERSION = "2.5.7"
+VERSION = "2.5.8"
 IS_WINDOWS = platform.system() == "Windows"
 HOME = os.path.expanduser("~")
 MARGIN = 18
@@ -72,6 +72,17 @@ STRINGS = {
         "metric_auto": "Maior uso (automático)",
         "metric_waiting": "Aguardando dados…",
         "watch_provider": "Vigiar este CLI",
+        "menu_limit_style": "Aparência dos limites",
+        "limits_single": "Um limite",
+        "limits_dual": "Dois limites (5h + semanal)",
+        "style_classic": "Clássico (como hoje)",
+        "style_ring_5h": "Anel · só 5h",
+        "style_ring_weekly": "Anel · só semanal",
+        "style_double": "Anel duplo (concêntrico)",
+        "style_split": "Anel dividido ao meio",
+        "style_twin": "Dois anéis lado a lado",
+        "ring_5h": "5h",
+        "ring_weekly": "sem",
         "menu_island": "Modo ilha (encaixar na borda)",
         "size_small": "Pequeno", "size_medium": "Médio", "size_large": "Grande",
         "icons_brand": "Cor da marca", "icons_mono": "Monocromático",
@@ -125,6 +136,17 @@ STRINGS = {
         "metric_auto": "Most used (auto)",
         "metric_waiting": "Waiting for data…",
         "watch_provider": "Watch this CLI",
+        "menu_limit_style": "Limit appearance",
+        "limits_single": "One limit",
+        "limits_dual": "Two limits (5h + weekly)",
+        "style_classic": "Classic (as today)",
+        "style_ring_5h": "Ring · 5h only",
+        "style_ring_weekly": "Ring · weekly only",
+        "style_double": "Double ring (concentric)",
+        "style_split": "Split ring (halves)",
+        "style_twin": "Two rings side by side",
+        "ring_5h": "5h",
+        "ring_weekly": "wk",
         "menu_island": "Island mode (dock to an edge)",
         "size_small": "Small", "size_medium": "Medium", "size_large": "Large",
         "icons_brand": "Brand colour", "icons_mono": "Monochrome",
@@ -178,6 +200,17 @@ STRINGS = {
         "metric_auto": "Mayor uso (automático)",
         "metric_waiting": "Esperando datos…",
         "watch_provider": "Vigilar esta CLI",
+        "menu_limit_style": "Apariencia de los límites",
+        "limits_single": "Un límite",
+        "limits_dual": "Dos límites (5h + semanal)",
+        "style_classic": "Clásico (como hoy)",
+        "style_ring_5h": "Anillo · solo 5h",
+        "style_ring_weekly": "Anillo · solo semanal",
+        "style_double": "Anillo doble (concéntrico)",
+        "style_split": "Anillo dividido a la mitad",
+        "style_twin": "Dos anillos lado a lado",
+        "ring_5h": "5h",
+        "ring_weekly": "sem",
         "menu_island": "Modo isla (anclar a un borde)",
         "size_small": "Pequeño", "size_medium": "Mediano", "size_large": "Grande",
         "icons_brand": "Color de marca", "icons_mono": "Monocromático",
@@ -231,6 +264,17 @@ STRINGS = {
         "metric_auto": "Le plus utilisé (auto)",
         "metric_waiting": "En attente des données…",
         "watch_provider": "Surveiller ce CLI",
+        "menu_limit_style": "Apparence des limites",
+        "limits_single": "Une limite",
+        "limits_dual": "Deux limites (5h + semaine)",
+        "style_classic": "Classique (comme aujourd'hui)",
+        "style_ring_5h": "Anneau · 5h uniquement",
+        "style_ring_weekly": "Anneau · semaine uniquement",
+        "style_double": "Anneau double (concentrique)",
+        "style_split": "Anneau divisé en deux",
+        "style_twin": "Deux anneaux côte à côte",
+        "ring_5h": "5h",
+        "ring_weekly": "sem",
         "menu_island": "Mode île (ancrer à un bord)",
         "size_small": "Petit", "size_medium": "Moyen", "size_large": "Grand",
         "icons_brand": "Couleur de marque", "icons_mono": "Monochrome",
@@ -284,6 +328,17 @@ STRINGS = {
         "metric_auto": "Höchste Nutzung (automatisch)",
         "metric_waiting": "Warte auf Daten…",
         "watch_provider": "Diese CLI überwachen",
+        "menu_limit_style": "Limit-Darstellung",
+        "limits_single": "Ein Limit",
+        "limits_dual": "Zwei Limits (5h + Woche)",
+        "style_classic": "Klassisch (wie bisher)",
+        "style_ring_5h": "Ring · nur 5h",
+        "style_ring_weekly": "Ring · nur Woche",
+        "style_double": "Doppelring (konzentrisch)",
+        "style_split": "Geteilter Ring (Hälften)",
+        "style_twin": "Zwei Ringe nebeneinander",
+        "ring_5h": "5h",
+        "ring_weekly": "Wo",
         "menu_island": "Inselmodus (an einer Kante andocken)",
         "size_small": "Klein", "size_medium": "Mittel", "size_large": "Groß",
         "icons_brand": "Markenfarbe", "icons_mono": "Einfarbig",
@@ -352,7 +407,9 @@ DEFAULTS = {
     "alert_critical": 80,    # ... and red from this one
     "hide_providers": "",    # comma-separated provider ids to keep out of the pill
     "hide_system": "",       # comma-separated cpu,ram,gpu to keep out of the pill
+    "limit_style": "classic",  # classic | ring_5h | ring_weekly | double | split | twin
 }
+LIMIT_STYLES = ("classic", "ring_5h", "ring_weekly", "double", "split", "twin")
 ORDER = list(DEFAULTS)
 
 
@@ -519,6 +576,8 @@ class Config:
         for key in ("hide_providers", "hide_system"):
             items = [item.strip().lower() for item in str(self.values[key]).split(",")]
             self.values[key] = ",".join(dict.fromkeys(item for item in items if item))
+        if self.values["limit_style"] not in LIMIT_STYLES:
+            self.values["limit_style"] = DEFAULTS["limit_style"]
 
     def save(self):
         self.sanitize()
@@ -811,6 +870,96 @@ def summary_metric(entry):
     return pick_metric(entry)
 
 
+def metric_percent(metric):
+    """Numeric used-percent of a metric, or None when it has no percentage."""
+    value = metric.get("percent") if isinstance(metric, dict) else None
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return float(value)
+
+
+def metric_window(metric):
+    """Quota window bucket: "5h", "weekly" or None (monthly, credits, …)."""
+    if not isinstance(metric, dict):
+        return None
+    secs = metric.get("window_secs")
+    if isinstance(secs, (int, float)) and not isinstance(secs, bool):
+        if secs == 18000:
+            return "5h"
+        if secs == 604800:
+            return "weekly"
+    label = str(metric.get("label") or "").lower()
+    if re.search(r"\(5h\)|\b5h\b|session", label):
+        return "5h"
+    if "weekly" in label or re.search(r"\(7d\)|\b7d\b", label):
+        return "weekly"
+    return None
+
+
+def metric_base_label(metric):
+    """Label without its window suffix, so "Gemini 5h" and "Gemini weekly" pair up."""
+    text = str((metric or {}).get("label") or "").lower()
+    text = re.sub(r"\((?:5h|7d|weekly|semanal|semaine|woche)\)", " ", text)
+    text = re.sub(r"\b(?:5h|7d|weekly|semanal|semaine|woche)\b", " ", text)
+    return "".join(char for char in text if char.isalnum())
+
+
+def window_pair(entry, choice="auto"):
+    """(5h metric, weekly metric) for a provider, or None when it lacks one window."""
+    metrics = quota_metrics(entry)
+    fives = [m for m in metrics if metric_window(m) == "5h" and metric_percent(m) is not None]
+    weeks = [m for m in metrics if metric_window(m) == "weekly" and metric_percent(m) is not None]
+    if not fives or not weeks:
+        return None
+    preferred = ""
+    if str(choice or "").strip().lower() != "auto":
+        chosen = matching_metric(entry, choice)
+        if chosen is not None and metric_window(chosen) in ("5h", "weekly"):
+            preferred = metric_base_label(chosen)
+    pairs = []
+    for five in fives:
+        for week in weeks:
+            base_five, base_week = metric_base_label(five), metric_base_label(week)
+            same_base = bool(base_five) and base_five == base_week
+            is_preferred = bool(preferred) and preferred in (base_five, base_week)
+            score = (1 if is_preferred else 0, 1 if same_base else 0,
+                     max(metric_percent(five) or 0, metric_percent(week) or 0))
+            pairs.append((score, five, week))
+    if preferred:
+        eligible = [pair for pair in pairs
+                    if preferred in (metric_base_label(pair[1]), metric_base_label(pair[2]))]
+        if eligible:
+            pairs = eligible
+    pairs.sort(key=lambda pair: pair[0], reverse=True)
+    return pairs[0][1], pairs[0][2]
+
+
+def window_metric(entry, window, choice="auto"):
+    """The metric of one window ("5h" / "weekly"), preferring the current pair."""
+    metrics = [m for m in quota_metrics(entry)
+               if metric_window(m) == window and metric_percent(m) is not None]
+    if not metrics:
+        return None
+    if len(metrics) == 1:
+        return metrics[0]
+    pair = window_pair(entry, choice)
+    if pair:
+        candidate = pair[0] if window == "5h" else pair[1]
+        if any(candidate is metric for metric in metrics):
+            return candidate
+    return max(metrics, key=lambda item: metric_percent(item) or 0)
+
+
+def metric_view(metric, window=None):
+    """Small UI-facing copy of a metric (label, percentage text, window bucket)."""
+    return {
+        "window": window or metric_window(metric) or "",
+        "label": metric.get("label") or "",
+        "percent": metric.get("percent"),
+        "value": metric_display(metric),
+    }
+
+
 def dashboard_entries(data):
     data = data or {}
     entries = list(data.get("entries") or [])
@@ -1021,24 +1170,43 @@ def fetch_report(binary=None, timeout=25):
     return add_antigravity_fallback(json.loads(result.stdout))
 
 
-def provider_rows(report, limit=4, choices=None):
-    """One row per provider, showing the metric each provider is set to."""
+def provider_rows(report, limit=4, choices=None, style="classic"):
+    """One row per provider, showing the metric (or ring pair) it is set to."""
     choices = choices or {}
+    wanted_style = style if style in LIMIT_STYLES else "classic"
     rows = []
     for entry in dashboard_entries(report):
         provider_id = str(entry.get("id") or entry.get("brand") or "")
-        metric = pick_metric(entry, choices.get(provider_id.lower(), "auto"))
+        choice = choices.get(provider_id.lower(), "auto")
+        metric = pick_metric(entry, choice)
         if metric is None:
             continue
         brand = str(entry.get("brand") or entry.get("id") or "").split("@", 1)[0]
-        rows.append({
+        row = {
             "id": provider_id or brand,
             "brand": brand,
             "name": str(entry.get("display_name") or entry.get("name") or brand),
             "value": metric_display(metric),
             "percent": metric.get("percent"),
             "label": metric.get("label") or "",
-        })
+            "style": "classic",
+        }
+        if wanted_style in ("double", "split", "twin"):
+            pair = window_pair(entry, choice)
+            if pair:
+                row["style"] = wanted_style
+                row["pair"] = {"5h": metric_view(pair[0], "5h"),
+                               "weekly": metric_view(pair[1], "weekly")}
+        elif wanted_style in ("ring_5h", "ring_weekly"):
+            window = "5h" if wanted_style == "ring_5h" else "weekly"
+            chosen = window_metric(entry, window, choice)
+            if chosen is not None:
+                row["style"] = wanted_style
+                row["pair"] = {window: metric_view(chosen, window)}
+                row["value"] = metric_display(chosen)
+                row["percent"] = chosen.get("percent")
+                row["label"] = chosen.get("label") or ""
+        rows.append(row)
         if len(rows) >= limit:
             break
     return rows

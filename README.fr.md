@@ -30,6 +30,12 @@ Gemini, Grok…) et, si vous le souhaitez, le CPU, la RAM et le GPU sur la même
   fournisseur la fenêtre qui compte — session de 5 h, hebdomadaire, mensuelle — ou une limite
   propre au plan, comme `Fable (7d)` de Claude ; dans le même sous-menu, décochez
   **Surveiller ce CLI** pour désactiver un fournisseur. Par défaut, c'est la plus consommée.
+- **Apparence des limites (optionnelle)** : dans *Apparence des limites*, remplacez les
+  nombres par des anneaux circulaires — double concentrique (5h à l'extérieur, semaine
+  à l'intérieur), anneau divisé en deux ou deux anneaux côte à côte — avec les
+  pourcentages à droite (5h en haut, semaine en bas). Il y a aussi l'anneau 5h seul,
+  l'anneau semaine seul, ou le classique ; s'applique à tous les fournisseurs qui
+  rapportent les deux fenêtres.
 - **Mode île** : ancrez la pastille au bord supérieur comme une *Dynamic Island* — seule une
   fine bande apparaît ; elle s'ouvre au survol de la souris (ou d'un clic, qui la garde ouverte).
   Glisser l'île la dépose n'importe où et elle **se colle au bord le plus proche** (haut, bas, gauche ou droite). *Position de l'île* propose 12 ancrages (bord × position sur le bord).
@@ -118,6 +124,7 @@ alert_warn = 60         # icon_style = "alert" : ambre à partir d'ici
 alert_critical = 80     # ... et rouge à partir d'ici
 hide_providers = ""     # ids séparés par des virgules : "openai,gemini"
 hide_system = ""        # "cpu,ram,gpu" pour masquer des éléments système
+limit_style = "classic" # classic | ring_5h | ring_weekly | double | split | twin
 
 [overlay.metrics]       # quelle limite chaque fournisseur affiche (par défaut : la plus forte utilisation)
 anthropic = "Weekly (7d)"

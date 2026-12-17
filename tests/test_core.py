@@ -307,6 +307,70 @@ class ProviderTests(unittest.TestCase):
     def test_value_headline_is_used_verbatim(self):
         self.assertEqual(core.metric_display({"headline": "value", "value": "$3.20"}), "$3.20")
 
+    def test_config_limit_style_roundtrip_and_sanitising(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "vigia.toml")
+            with mock.patch.object(core, "LEGACY_CONFIG", os.path.join(directory, "missing.toml")):
+                config = core.Config(path)
+                self.assertEqual(config.get("limit_style"), "classic")
+                config.set("limit_style", "double")
+                self.assertEqual(core.Config(path).get("limit_style"), "double")
+                config.set("limit_style", "nonsense")
+                self.assertEqual(config.get("limit_style"), "classic")
+
+    def test_metric_window_and_window_pair(self):
+        codex = {
+            "metrics": [
+                {"label": "Codex 5h", "percent": 2, "window_secs": 18000},
+                {"label": "Codex weekly", "percent": 83, "window_secs": 604800},
+            ]
+        }
+        pair = core.window_pair(codex)
+        self.assertEqual([m["label"] for m in pair], ["Codex 5h", "Codex weekly"])
+        self.assertEqual(core.metric_window(codex["metrics"][0]), "5h")
+        self.assertEqual(core.metric_window(codex["metrics"][1]), "weekly")
+        self.assertIsNone(core.window_pair({"metrics": [{"label": "Monthly", "percent": 16}]}))
+
+    def test_window_pair_prefers_the_chosen_base_label(self):
+        entry = {
+            "metrics": [
+                {"label": "Gemini 5h", "percent": 0, "window_secs": 18000},
+                {"label": "Third-party models 5h", "percent": 0, "window_secs": 18000},
+                {"label": "Gemini weekly", "percent": 92, "window_secs": 604800},
+                {"label": "Third-party models weekly", "percent": 0, "window_secs": 604800},
+            ]
+        }
+        self.assertEqual(core.window_pair(entry)[0]["label"], "Gemini 5h")
+        selected = core.window_pair(entry, "Third-party models weekly")
+        self.assertEqual([m["label"] for m in selected],
+                         ["Third-party models 5h", "Third-party models weekly"])
+        self.assertEqual(core.window_pair(entry)[1]["label"], "Gemini weekly")
+
+    def test_rows_use_ring_styles_and_fall_back_when_pair_is_missing(self):
+        report = {"entries": [
+            {"id": "openai", "brand": "openai", "display_name": "Codex", "metrics": [
+                {"label": "Codex 5h", "percent": 2, "window_secs": 18000},
+                {"label": "Codex weekly", "percent": 83, "window_secs": 604800},
+            ]},
+            {"id": "copilot", "brand": "copilot", "display_name": "GitHub Copilot", "metrics": [
+                {"label": "Chat", "percent": 10},
+            ]},
+        ]}
+        dual = core.provider_rows(report, style="double")
+        self.assertEqual(dual[0]["style"], "double")
+        self.assertEqual(dual[0]["pair"]["5h"]["percent"], 2)
+        self.assertEqual(dual[0]["pair"]["weekly"]["percent"], 83)
+        self.assertEqual(dual[1]["style"], "classic")
+        single = core.provider_rows(report, style="ring_weekly")
+        self.assertEqual(single[0]["style"], "ring_weekly")
+        self.assertEqual(single[0]["value"], "83%")
+        self.assertEqual(single[0]["label"], "Codex weekly")
+        self.assertEqual(single[1]["style"], "classic")
+        only_five = core.provider_rows(report, style="ring_5h")
+        self.assertEqual(only_five[0]["value"], "2%")
+        self.assertEqual(only_five[0]["pair"]["5h"]["label"], "Codex 5h")
+        self.assertNotIn("weekly", only_five[0]["pair"])
+
     def test_installed_binary_override(self):
         self.assertEqual(core.installed_binary("ai-usagebar", override="/tmp/x"), "/tmp/x")
 

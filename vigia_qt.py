@@ -28,11 +28,11 @@ from PySide6.QtWidgets import (QApplication, QGraphicsOpacityEffect, QBoxLayout,
 import vigia_core as core
 
 SIZES = {
-    "small": {"font": 9, "icon": 10, "pad_v": 3, "pad_h": 7,
+    "small": {"font": 9, "icon": 10, "ring": 18, "pad_v": 3, "pad_h": 7,
               "gap": 5, "gap_block": 14, "gap_group": 24},
-    "medium": {"font": 10, "icon": 12, "pad_v": 4, "pad_h": 9,
+    "medium": {"font": 10, "icon": 12, "ring": 22, "pad_v": 4, "pad_h": 9,
                "gap": 6, "gap_block": 16, "gap_group": 28},
-    "large": {"font": 13, "icon": 15, "pad_v": 6, "pad_h": 12,
+    "large": {"font": 13, "icon": 15, "ring": 28, "pad_v": 6, "pad_h": 12,
               "gap": 9, "gap_block": 20, "gap_group": 34},
 }
 SERVER_NAME = "vigia"
@@ -810,6 +810,315 @@ class Reading(QWidget):
         return entrance
 
 
+class RingReading(QWidget):
+    """Circular usage gauge(s) on the left, percentages stacked on the right.
+
+    The top row is always the 5h window and the bottom row the weekly one.
+    Styles: "double" (concentric rings), "split" (halves of one ring), "twin"
+    (two rings) and the single-window rings "ring_5h" / "ring_weekly".
+    Motion follows the Cinetic vocabulary: cubic ease-out sweeps, rounded
+    strokes and a soft pulse when a critical value breathes.
+    """
+
+    def __init__(self, pill, key, style, metrics):
+        super().__init__()
+        self.pill = pill
+        self.key = key
+        self.style = style
+        self.anim = None
+        self.glide_anim = None
+        self.tweens = {}
+        self.reveal = 1.0
+        self.hot = 0.0
+        self.flash = 0.0
+        self.shake = 0.0
+        self.is_hot = False
+        self.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+
+        font = QFont(self.font())
+        font.setPixelSize(max(7, pill.css["font"] - 2))
+        label_font = QFont(font)
+        value_font = QFont(font)
+        value_font.setPixelSize(max(8, pill.css["font"] - 1))
+        value_font.setBold(True)
+        if hasattr(value_font, "setFeature"):
+            value_font.setFeature(QFont.Tag("tnum"), 1)  # steady digits
+        self.label_font, self.value_font = label_font, value_font
+        lfm, vfm = QFontMetrics(label_font), QFontMetrics(value_font)
+        self.line_h = max(lfm.height(), vfm.height())
+        self.line_gap = 0 if self.line_h <= 11 else 1
+
+        self.items = []
+        newly_critical = False
+        for spec in metrics:
+            window = spec.get("window") or ""
+            mem_key = f"{key}:{window}"
+            tint, bar, critical = pill.reading_colors(spec.get("percent"))
+            old_tint, old_bar = pill.tint_memory.get(mem_key, (tint, bar))
+            was_critical = pill.crit_memory.get(mem_key, critical)
+            if critical and not was_critical:
+                newly_critical = True
+            pill.crit_memory[mem_key] = critical
+            pill.tint_memory[mem_key] = (QColor(tint), QColor(bar))
+            shown = pill.shown_memory.get(mem_key, spec.get("percent"))
+            self.items.append({
+                "window": window,
+                "label": spec.get("label") or "",
+                "short": pill.app.config.t("ring_5h" if window == "5h" else "ring_weekly"),
+                "percent": spec.get("percent"),
+                "value": spec.get("value") or "",
+                "shown": shown,
+                "mem_key": mem_key,
+                "tint": QColor(old_tint), "bar": QColor(old_bar),
+                "target": (QColor(tint), QColor(bar)),
+                "critical": critical,
+            })
+
+        rows = max(1, len(self.items))
+        self.text_h = rows * self.line_h + (rows - 1) * self.line_gap
+        self.ring_d = max(pill.css.get("ring", 22), self.text_h)
+        self.gap = max(3, pill.css["gap"] // 2)
+        self.label_w = max(lfm.horizontalAdvance(item["short"]) for item in self.items)
+        self.value_w = vfm.horizontalAdvance("100%") + 2
+        self.text_w = self.label_w + 2 + self.value_w
+        self.twin_gap = max(2, round(self.ring_d * 0.12))
+        self.rings_w = (self.ring_d * 2 + self.twin_gap
+                        if style == "twin" else self.ring_d)
+        self.setFixedWidth(int(round(self.rings_w + self.gap + self.text_w + 1)))
+        self.setFixedHeight(int(round(max(self.ring_d, self.text_h))))
+        self.percent = max((item["percent"] or 0 for item in self.items), default=0)
+        self.critical = any(item["critical"] for item in self.items)
+        if newly_critical:
+            self.tween("shake", 0.0, 1.0, 520, QEasingCurve.Linear)
+        self.retarget()
+        self.glide()
+
+    # Animations mirror Reading: tween drives a scalar, glide counts the gauges.
+    def tween(self, attr, start, end, ms, curve=QEasingCurve.OutCubic, delay=0, overshoot=None):
+        old = self.tweens.pop(attr, None)
+        if old is not None:
+            old.stop()
+        anim = QVariantAnimation(self)
+        anim.setDuration(ms)
+        easing = QEasingCurve(curve)
+        if overshoot is not None:
+            easing.setOvershoot(overshoot)
+        anim.setEasingCurve(easing)
+        anim.setStartValue(float(start))
+        anim.setEndValue(float(end))
+        anim.valueChanged.connect(lambda value: (setattr(self, attr, float(value)), self.update()))
+        self.tweens[attr] = anim
+        setattr(self, attr, float(start))
+        if delay:
+            QTimer.singleShot(delay, lambda: self.begin(anim))
+        else:
+            anim.start()
+
+    @staticmethod
+    def begin(anim):
+        try:
+            anim.start()
+        except RuntimeError:
+            pass
+
+    def enter(self, delay):
+        self.tween("reveal", 0.0, 1.0, 460, QEasingCurve.OutBack, delay, overshoot=2.2)
+
+    def set_hot(self, hot):
+        if hot != self.is_hot:
+            self.is_hot = hot
+            self.tween("hot", self.hot, 1.0 if hot else 0.0, 170)
+
+    def set_reading(self, text, percent, colors):
+        self.percent = percent
+        self.critical = any(item["critical"] for item in self.items)
+        self.update()
+
+    def gliding(self):
+        return all(isinstance(item["percent"], (int, float))
+                   and isinstance(item["shown"], (int, float)) for item in self.items)
+
+    def glide(self):
+        if self.glide_anim is not None:
+            self.glide_anim.stop()
+            self.glide_anim = None
+        if not self.gliding():
+            for item in self.items:
+                self.pill.shown_memory[item["mem_key"]] = item["percent"]
+            return
+        starts = [float(item["shown"]) for item in self.items]
+        targets = [float(item["percent"]) for item in self.items]
+        if max(abs(end - start) for start, end in zip(starts, targets)) < 0.5:
+            for item, target in zip(self.items, targets):
+                item["shown"] = target
+                self.pill.shown_memory[item["mem_key"]] = target
+            return
+        if self.key.startswith("provider:") and any(abs(e - s) >= 1 for s, e in zip(starts, targets)):
+            self.tween("flash", 1.0, 0.0, 950, QEasingCurve.OutQuad)
+        anim = QVariantAnimation(self)
+        anim.setDuration(GLIDE_MS)
+        anim.setEasingCurve(QEasingCurve.OutCubic)  # Cinetic's ease_out cubic
+        anim.setStartValue(0.0)
+        anim.setEndValue(1.0)
+        anim.valueChanged.connect(lambda t: self.glide_to(starts, targets, t))
+        anim.finished.connect(lambda: self.glide_to(starts, targets, 1.0))
+        self.glide_anim = anim
+        anim.start()
+
+    def glide_to(self, starts, targets, t):
+        for item, start, target in zip(self.items, starts, targets):
+            item["shown"] = start + (target - start) * float(t)
+            self.pill.shown_memory[item["mem_key"]] = item["shown"]
+        self.update()
+
+    def retarget(self):
+        if self.anim is not None:
+            self.anim.stop()
+            self.anim = None
+        if all((item["tint"], item["bar"]) == item["target"] for item in self.items):
+            return
+        starts = [(QColor(item["tint"]), QColor(item["bar"])) for item in self.items]
+        anim = QVariantAnimation(self)
+        anim.setDuration(FADE_MS)
+        anim.setEasingCurve(QEasingCurve.OutCubic)
+        anim.setStartValue(0.0)
+        anim.setEndValue(1.0)
+        anim.valueChanged.connect(lambda t: self.fade(starts, t))
+        anim.finished.connect(lambda: self.fade(starts, 1.0))
+        self.anim = anim
+        anim.start()
+
+    def fade(self, starts, t):
+        for item, start in zip(self.items, starts):
+            item["tint"] = mix(start[0], item["target"][0], t)
+            item["bar"] = mix(start[1], item["target"][1], t)
+        self.update()
+
+    def follow_theme(self, colors=None):
+        """Jump to the active theme colours (the pill drives the cross-fade)."""
+        if self.anim is not None:
+            self.anim.stop()
+            self.anim = None
+        for item in self.items:
+            tint, bar, critical = self.pill.reading_colors(item["percent"])
+            item["tint"], item["bar"] = QColor(tint), QColor(bar)
+            item["target"] = (QColor(tint), QColor(bar))
+            item["critical"] = critical
+            self.pill.tint_memory[item["mem_key"]] = item["target"]
+            self.pill.crit_memory[item["mem_key"]] = critical
+        self.critical = any(item["critical"] for item in self.items)
+        self.update()
+
+    def pulse_opacity(self, item):
+        entrance = max(0.0, min(1.0, self.reveal))
+        if item["critical"] and self.pill.pulse_running():
+            return entrance * (1.0 - 0.35 * self.pill.pulse_value)
+        return entrance
+
+    def stroke(self):
+        return max(1.8, self.ring_d / 10.0)
+
+    def _arc(self, painter, cx, cy, radius, start_deg, span_deg, frac, color, width):
+        rect = QRectF(cx - radius, cy - radius, radius * 2, radius * 2)
+        track = QColor(core.THEME["divider"])
+        painter.setBrush(Qt.NoBrush)
+        painter.setPen(QPen(track, width, Qt.SolidLine, Qt.RoundCap))
+        if abs(span_deg) >= 360.0:
+            painter.drawEllipse(rect)
+        else:
+            painter.drawArc(rect, int(round(start_deg * 16)), int(round(span_deg * 16)))
+        frac = max(0.0, min(1.0, float(frac or 0.0)))
+        if frac <= 0.0:
+            return
+        painter.setPen(QPen(color, width, Qt.SolidLine, Qt.RoundCap))
+        if frac >= 0.999:
+            if abs(span_deg) >= 360.0:
+                painter.drawEllipse(rect)
+            else:
+                painter.drawArc(rect, int(round(start_deg * 16)), int(round(span_deg * 16)))
+        else:
+            painter.drawArc(rect, int(round(start_deg * 16)),
+                            int(round(span_deg * frac * 16)))
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.Antialiasing, True)
+        glow = max(self.hot * 0.20, self.flash * 0.34)
+        if glow > 0.01 and self.items:
+            halo = QColor(self.items[0]["bar"])
+            halo.setAlpha(int(255 * glow))
+            painter.setPen(Qt.NoPen)
+            painter.setBrush(halo)
+            painter.drawRoundedRect(QRectF(-3, -2, self.width() + 6, self.height() + 4), 6, 6)
+        if self.shake > 0:
+            painter.translate(math.sin(self.shake * math.pi * 7) * (1 - self.shake) * 3.2, 0)
+        painter.translate(0, (1.0 - self.reveal) * 9)
+        painter.setOpacity(max(0.0, min(1.0, self.reveal)))
+
+        height = self.height()
+        cy = height / 2.0
+        stroke = self.stroke()
+        radius = self.ring_d / 2.0 - stroke / 2.0
+        if self.style == "double" and len(self.items) >= 2:
+            inner = max(stroke, radius - stroke - max(1.2, stroke * 0.6))
+            cx = self.ring_d / 2.0
+            for item, ring_radius in ((self.items[0], radius), (self.items[1], inner)):
+                painter.save()
+                painter.setOpacity(painter.opacity() * self.pulse_opacity(item))
+                self._arc(painter, cx, cy, ring_radius, 90.0, -360.0,
+                          item["shown"] / 100.0, item["bar"], stroke)
+                painter.restore()
+        elif self.style == "twin":
+            centers = (self.ring_d / 2.0,
+                       self.ring_d + self.twin_gap + self.ring_d / 2.0)
+            for cx, item in zip(centers, self.items[:2]):
+                painter.save()
+                painter.setOpacity(painter.opacity() * self.pulse_opacity(item))
+                self._arc(painter, cx, cy, radius, 90.0, -360.0,
+                          item["shown"] / 100.0, item["bar"], stroke)
+                painter.restore()
+        elif self.style == "split" and self.items:
+            cx = self.ring_d / 2.0
+            gap_deg = 6.0
+            spans = ((180.0 - gap_deg / 2.0, -(180.0 - gap_deg)),   # top half: 5h
+                     (-gap_deg / 2.0, -(180.0 - gap_deg)))          # bottom half: weekly
+            for item, (start, span) in zip(self.items[:2], spans):
+                painter.save()
+                painter.setOpacity(painter.opacity() * self.pulse_opacity(item))
+                self._arc(painter, cx, cy, radius, start, span,
+                          item["shown"] / 100.0, item["bar"], stroke)
+                painter.restore()
+        elif self.items:
+            item = self.items[0]
+            painter.save()
+            painter.setOpacity(painter.opacity() * self.pulse_opacity(item))
+            self._arc(painter, self.ring_d / 2.0, cy, radius, 90.0, -360.0,
+                      item["shown"] / 100.0, item["bar"], stroke)
+            painter.restore()
+
+        # Percentages on the right: 5h on top, weekly underneath.
+        x_text = self.rings_w + self.gap
+        top = (height - self.text_h) / 2.0
+        secondary = QColor(core.THEME["text-secondary"])
+        primary = QColor(core.THEME["text-primary"])
+        for index, item in enumerate(self.items):
+            y = top + index * (self.line_h + self.line_gap)
+            painter.save()
+            painter.setOpacity(painter.opacity() * self.pulse_opacity(item))
+            painter.setFont(self.label_font)
+            painter.setPen(secondary)
+            painter.drawText(QRectF(x_text, y, self.label_w, self.line_h),
+                             Qt.AlignLeft | Qt.AlignVCenter, item["short"])
+            painter.setFont(self.value_font)
+            painter.setPen(mix(item["tint"], primary, self.hot * 0.55))
+            shown = item["shown"] if isinstance(item["shown"], (int, float)) else item["percent"]
+            text = f"{round(shown)}%" if isinstance(shown, (int, float)) else str(item["value"])
+            painter.drawText(QRectF(x_text + self.label_w + 2, y, self.value_w, self.line_h),
+                             Qt.AlignRight | Qt.AlignVCenter, text)
+            painter.restore()
+        painter.end()
+
+
 class Shadow(QWidget):
     """Click-through window behind a pill that paints its soft drop shadow."""
 
@@ -960,6 +1269,11 @@ class Pill(QWidget):
         self.readings.append(widget)
         return widget
 
+    def ring_reading(self, key, style, metrics):
+        widget = RingReading(self, key, style, metrics)
+        self.readings.append(widget)
+        return widget
+
     def muted_label(self, text):
         label = QLabel(text)
         font = QFont(label.font())
@@ -1049,8 +1363,18 @@ class Pill(QWidget):
                 icon.setFixedSize(self.css["icon"], self.css["icon"])
                 icon.setAttribute(Qt.WA_TransparentForMouseEvents, True)
                 self.add_item(icon)
-            value = self.reading(f"provider:{row['id']}", row["value"], row["percent"])
-            value.setToolTip(f"{row['name']} — {row['label']}" if row["label"] else row["name"])
+            row_style = row.get("style", "classic")
+            pair = row.get("pair") or {}
+            if row_style != "classic" and pair:
+                ordered = [pair[window] for window in ("5h", "weekly") if window in pair]
+                value = self.ring_reading(f"provider:{row['id']}", row_style, ordered)
+                detail = " · ".join(
+                    f"{spec.get('label') or spec['window']} {spec.get('value') or ''}".strip()
+                    for spec in ordered)
+                value.setToolTip(f"{row['name']} — {detail}" if detail else row["name"])
+            else:
+                value = self.reading(f"provider:{row['id']}", row["value"], row["percent"])
+                value.setToolTip(f"{row['name']} — {row['label']}" if row["label"] else row["name"])
             self.add_item(value)
 
         if self.app.config.get("show_system"):
@@ -1824,7 +2148,8 @@ class VigIA(QObject):
 
     def refresh_rows(self):
         self.rows = core.provider_rows(
-            self.report, self.config.get("max_providers"), self.config.metrics)
+            self.report, self.config.get("max_providers"), self.config.metrics,
+            style=self.config.get("limit_style"))
         self.apply_rows()
 
     def system_tick(self):
@@ -1978,6 +2303,31 @@ class VigIA(QObject):
         if watch_menu.isEmpty():
             waiting = watch_menu.addAction(self.config.t("metric_waiting"))
             waiting.setEnabled(False)
+
+        limit_menu = self.submenu(menu, self.config.t("menu_limit_style"))
+        group = QActionGroup(limit_menu)
+        current_style = self.config.get("limit_style")
+
+        def add_style(key, label_key):
+            action = QAction(self.config.t(label_key), limit_menu)
+            action.setCheckable(True)
+            action.setChecked(key == current_style)
+            action.triggered.connect(
+                lambda _=False, value=key: self.set_limit_style(value))
+            group.addAction(action)
+            limit_menu.addAction(action)
+
+        single_header = limit_menu.addAction(self.config.t("limits_single"))
+        single_header.setEnabled(False)
+        add_style("classic", "style_classic")
+        add_style("ring_5h", "style_ring_5h")
+        add_style("ring_weekly", "style_ring_weekly")
+        limit_menu.addSeparator()
+        dual_header = limit_menu.addAction(self.config.t("limits_dual"))
+        dual_header.setEnabled(False)
+        add_style("double", "style_double")
+        add_style("split", "style_split")
+        add_style("twin", "style_twin")
 
         monitor_menu = self.submenu(menu, self.config.t("menu_monitor"))
         group = QActionGroup(monitor_menu)
@@ -2200,6 +2550,13 @@ class VigIA(QObject):
     def set_metric(self, provider_id, choice):
         """Pick which limit of a provider the pill shows ("auto" = most used)."""
         self.config.set_metric(provider_id, choice)
+        self.refresh_rows()
+
+    def set_limit_style(self, value):
+        """Classic numbers or one of the circular 5h + weekly appearances."""
+        if value not in core.LIMIT_STYLES:
+            value = "classic"
+        self.config.set("limit_style", value)
         self.refresh_rows()
 
     def set_language(self, value):
