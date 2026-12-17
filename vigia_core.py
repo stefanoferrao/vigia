@@ -917,11 +917,39 @@ def antigravity_metrics(usage):
                 "percent": percent,
                 "value": f"{percent}%",
                 "headline": "percent",
+                "window_secs": 604800 if suffix == "weekly" else 18000,
             }
             if bucket.get("reset_time"):
                 metric["reset_at"] = bucket["reset_time"]
             metrics.append(metric)
     return metrics
+
+
+def unique_metric_labels(metrics):
+    """Suffix repeated labels by their quota window, e.g. `Gemini` + `Gemini weekly`."""
+    labels = [str(metric.get("label") or "") for metric in metrics]
+    counts = {}
+    for label in labels:
+        counts[label] = counts.get(label, 0) + 1
+    if all(count == 1 for count in counts.values()):
+        return list(metrics)
+    result = []
+    for metric, label in zip(metrics, labels):
+        if counts.get(label, 0) > 1:
+            window = metric.get("window_secs")
+            if window == 18000:
+                suffix = "5h"
+            elif window == 604800:
+                suffix = "weekly"
+            elif isinstance(window, (int, float)) and window > 0:
+                suffix = f"{round(window / 3600)}h" if window < 86400 else f"{round(window / 86400)}d"
+            else:
+                suffix = ""
+            if suffix:
+                metric = dict(metric)
+                metric["label"] = f"{label} {suffix}"
+        result.append(metric)
+    return result
 
 
 def antigravity_entry(usage):
@@ -947,10 +975,18 @@ def add_antigravity_fallback(report, usage=None):
     """Fill Antigravity's quota from `agy usage --json` when ai-usagebar has none."""
     report = report if isinstance(report, dict) else {}
     entries = list(report.get("entries") or [])
-    for entry in entries:
+    for index, entry in enumerate(entries):
         if _provider_slug(entry) == "antigravity" and entry.get("status") == "ready" \
                 and quota_metrics(entry):
-            return report
+            metrics = unique_metric_labels(entry.get("metrics") or [])
+            if metrics == (entry.get("metrics") or []):
+                return report
+            merged = dict(report)
+            updated = dict(entry)
+            updated["metrics"] = metrics
+            entries[index] = updated
+            merged["entries"] = entries
+            return merged
     if usage is None:
         usage = agy_usage()
     entry = antigravity_entry(usage)

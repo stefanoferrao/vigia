@@ -401,6 +401,23 @@ class ProviderTests(unittest.TestCase):
         with mock.patch.object(core, "agy_usage", return_value=None):
             self.assertIs(core.add_antigravity_fallback(report), report)
 
+    def test_antigravity_duplicate_labels_are_disambiguated(self):
+        report = {"entries": [{"id": "antigravity", "brand": "antigravity",
+                               "status": "ready", "metrics": [
+            {"label": "Gemini", "percent": 0, "window_secs": 18000},
+            {"label": "Third-party models", "percent": 0, "window_secs": 18000},
+            {"label": "Gemini", "percent": 92, "window_secs": 604800},
+            {"label": "Third-party models", "percent": 0, "window_secs": 604800},
+        ]}]}
+        with mock.patch.object(core, "agy_usage") as usage:
+            merged = core.add_antigravity_fallback(report)
+            usage.assert_not_called()
+        entry = merged["entries"][0]
+        self.assertEqual([m["label"] for m in entry["metrics"]], [
+            "Gemini 5h", "Third-party models 5h", "Gemini weekly", "Third-party models weekly"])
+        self.assertEqual(core.pick_metric(entry, "Gemini weekly")["percent"], 92)
+        self.assertEqual(core.pick_metric(entry)["percent"], 92)
+
     def test_agy_usage_command_and_failure(self):
         done = mock.Mock(returncode=0, stdout='{"status":"SUCCESS"}', stderr="")
         with mock.patch.object(core.subprocess, "run", return_value=done) as run:
