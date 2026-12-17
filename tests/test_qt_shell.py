@@ -105,6 +105,10 @@ class RingReadingTests(unittest.TestCase):
                                  ["5h", "weekly"])
                 self.assertIsNotNone(widget.icon_pixmap)
                 self.assertLessEqual(widget.icon_px, widget.ring_d - 2 * widget.stroke())
+                # Same parity as the ring diameter => integer, pixel-exact centre.
+                self.assertEqual(widget.icon_px % 2, int(round(widget.ring_d)) % 2)
+                left = round(widget.ring_d / 2 - widget.icon_px / 2)
+                self.assertEqual(left + widget.icon_px / 2, widget.ring_d / 2)
                 pixmap = QPixmap(widget.size())
                 pixmap.fill(vigia_qt.Qt.transparent)
                 widget.render(pixmap)

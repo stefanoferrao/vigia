@@ -907,7 +907,11 @@ class RingReading(QWidget):
         return outer, inner
 
     def _icon_px(self):
-        """Provider icon fits inside the innermost ring's hole, with a little air."""
+        """Provider icon fits inside the innermost ring's hole, with a little air.
+
+        The icon size shares the ring diameter's parity so its integer top-left
+        lands on the exact centre pixel (no half-pixel drift on screen).
+        """
         stroke = self.stroke()
         if self.style in ("double", "split"):
             outer, inner = self._ring_radii()
@@ -916,7 +920,10 @@ class RingReading(QWidget):
         else:
             hole = max(4.0, self.ring_d - 2.0 * stroke)
             wanted = hole * 0.66
-        return int(max(6, min(self.pill.css["icon"], round(wanted))))
+        px = int(max(6, min(self.pill.css["icon"], round(wanted))))
+        if (px - int(round(self.ring_d))) % 2:
+            px = px - 1 if px > 6 else px + 1
+        return px
 
     def _sync_icon(self):
         """(Re)render the brand mark in the current theme/icon style."""
@@ -934,8 +941,9 @@ class RingReading(QWidget):
 
     def _draw_icon(self, painter, cx, cy):
         if self.icon_pixmap is not None and not self.icon_pixmap.isNull():
-            painter.drawPixmap(QPointF(cx - self.icon_px / 2.0, cy - self.icon_px / 2.0),
-                               self.icon_pixmap)
+            left = int(round(cx - self.icon_px / 2.0))
+            top = int(round(cy - self.icon_px / 2.0))
+            painter.drawPixmap(QPoint(left, top), self.icon_pixmap)
         elif self.name:
             painter.setFont(self.label_font)
             painter.setPen(QColor(core.THEME["text-secondary"]))
@@ -1094,6 +1102,7 @@ class RingReading(QWidget):
     def paintEvent(self, event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.Antialiasing, True)
+        painter.setRenderHint(QPainter.SmoothPixmapTransform, True)
         glow = max(self.hot * 0.20, self.flash * 0.34)
         if glow > 0.01 and self.items:
             halo = QColor(self.items[0]["bar"])

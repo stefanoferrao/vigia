@@ -21,7 +21,7 @@ import urllib.request
 from datetime import datetime
 
 APP_NAME = "VigIA"
-VERSION = "2.5.9"
+VERSION = "2.5.10"
 IS_WINDOWS = platform.system() == "Windows"
 HOME = os.path.expanduser("~")
 MARGIN = 18
