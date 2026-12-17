@@ -828,17 +828,156 @@ def dashboard_entries(data):
     return entries
 
 
+def _run_options(timeout):
+    options = {"capture_output": True, "text": True, "timeout": timeout}
+    if IS_WINDOWS:
+        options["creationflags"] = 0x08000000  # CREATE_NO_WINDOW
+    return options
+
+
+def detect_providers(binary=None, timeout=10):
+    """Ask ai-usagebar to enable every vendor whose CLI is already logged in."""
+    binary = binary or installed_binary("ai-usagebar", override=os.environ.get("AI_USAGEBAR_BIN"))
+    if not os.path.isfile(binary):
+        return []
+    try:
+        result = subprocess.run(
+            [binary, "detect", "--all", "--json"], **_run_options(timeout))
+        if result.returncode != 0:
+            return []
+        report = json.loads(result.stdout or "{}")
+        return [str(name) for name in (report.get("enabled") or []) if name]
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return []
+
+
+AGY_BIN = "agy"
+AGY_TIMEOUT = 30
+
+
+def agy_binary(home=None):
+    """The Antigravity CLI executable: explicit override, PATH, then ~/.local/bin."""
+    home = home or HOME
+    override = os.environ.get("VIGIA_AGY_BIN")
+    if override:
+        return override
+    name = AGY_BIN + (".exe" if IS_WINDOWS else "")
+    candidates = [shutil.which(AGY_BIN), os.path.join(home, ".local", "bin", name)]
+    for candidate in candidates:
+        if candidate and os.path.isfile(candidate) and os.access(candidate, os.X_OK):
+            return candidate
+    return None
+
+
+def agy_usage(binary=None, timeout=AGY_TIMEOUT):
+    """Quota JSON printed by `agy usage --json`, or None when unavailable."""
+    binary = binary or agy_binary()
+    if not binary:
+        return None
+    try:
+        result = subprocess.run(
+            [binary, "--log-file", os.devnull, "usage", "--json"], **_run_options(timeout))
+        if result.returncode != 0 or not (result.stdout or "").strip():
+            return None
+        return json.loads(result.stdout)
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return None
+
+
+def antigravity_metrics(usage):
+    """Used-percent metrics from an `agy usage --json` payload."""
+    usage = usage if isinstance(usage, dict) else {}
+    if usage.get("status") != "SUCCESS":
+        return []
+    command = usage.get("command") if isinstance(usage.get("command"), dict) else {}
+    data = command.get("data") if isinstance(command.get("data"), dict) else {}
+    groups = data.get("groups") if isinstance(data.get("groups"), list) else []
+    metrics = []
+    for group in groups:
+        if not isinstance(group, dict):
+            continue
+        group_name = str(group.get("name") or "").lower()
+        prefix = "Claude/GPT" if any(word in group_name for word in ("claude", "gpt")) else "Gemini"
+        for bucket in group.get("buckets") or []:
+            if not isinstance(bucket, dict) or bucket.get("disabled") is True:
+                continue
+            window = str(bucket.get("window") or "").lower()
+            if window == "weekly":
+                suffix = "weekly"
+            elif window == "5h":
+                suffix = "5h"
+            else:
+                continue
+            fraction = bucket.get("remaining_fraction")
+            if isinstance(fraction, bool) or not isinstance(fraction, (int, float)):
+                continue
+            percent = max(0, min(100, round((1.0 - fraction) * 100)))
+            metric = {
+                "label": f"{prefix} {suffix}",
+                "percent": percent,
+                "value": f"{percent}%",
+                "headline": "percent",
+            }
+            if bucket.get("reset_time"):
+                metric["reset_at"] = bucket["reset_time"]
+            metrics.append(metric)
+    return metrics
+
+
+def antigravity_entry(usage):
+    metrics = antigravity_metrics(usage)
+    if not metrics:
+        return None
+    return {
+        "id": "antigravity",
+        "brand": "antigravity",
+        "name": "antigravity",
+        "display_name": "Antigravity",
+        "status": "ready",
+        "error": None,
+        "metrics": metrics,
+    }
+
+
+def _provider_slug(entry):
+    return str(entry.get("id") or entry.get("brand") or "").split("@", 1)[0]
+
+
+def add_antigravity_fallback(report, usage=None):
+    """Fill Antigravity's quota from `agy usage --json` when ai-usagebar has none."""
+    report = report if isinstance(report, dict) else {}
+    entries = list(report.get("entries") or [])
+    for entry in entries:
+        if _provider_slug(entry) == "antigravity" and entry.get("status") == "ready" \
+                and quota_metrics(entry):
+            return report
+    if usage is None:
+        usage = agy_usage()
+    entry = antigravity_entry(usage)
+    if entry is None:
+        return report
+    merged = dict(report)
+    for index, current in enumerate(entries):
+        if _provider_slug(current) == "antigravity":
+            entries[index] = entry
+            break
+    else:
+        entries.append(entry)
+    merged["entries"] = entries
+    return merged
+
+
 def fetch_report(binary=None, timeout=25):
     binary = binary or installed_binary("ai-usagebar", override=os.environ.get("AI_USAGEBAR_BIN"))
     if not os.path.isfile(binary):  # nothing on the system: fetch VigIA's own copy once
         binary = ensure_usagebar() or binary
-    options = {"capture_output": True, "text": True, "timeout": timeout}
-    if IS_WINDOWS:
-        options["creationflags"] = 0x08000000  # CREATE_NO_WINDOW
-    result = subprocess.run([binary, "usage", "--json"], **options)
+    enabled = detect_providers(binary)
+    if enabled:
+        log(f"providers detected: {', '.join(enabled)}")
+    result = subprocess.run([binary, "usage", "--json"], **_run_options(timeout))
     if result.returncode != 0 or not result.stdout.strip():
         raise RuntimeError((result.stderr or "").strip()[:200] or f"ai-usagebar rc={result.returncode}")
-    return json.loads(result.stdout)
+    return add_antigravity_fallback(json.loads(result.stdout))
 
 
 def provider_rows(report, limit=4, choices=None):

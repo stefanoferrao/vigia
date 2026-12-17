@@ -1,5 +1,6 @@
 """Core behaviour that both shells depend on. Runs with or without a display."""
 
+import json
 import os
 import tempfile
 import unittest
@@ -314,6 +315,126 @@ class ProviderTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {"VIGIA_ICON_DIR": icons}):
             self.assertTrue(core.icon_path("anthropic").endswith("claude.svg"))
             self.assertIsNone(core.icon_path("unknown-vendor"))
+
+    def test_detect_providers_enables_local_credentials(self):
+        done = mock.Mock(returncode=0, stdout='{"enabled":["antigravity","copilot"]}', stderr="")
+        with tempfile.NamedTemporaryFile() as binary, \
+                mock.patch.object(core.subprocess, "run", return_value=done) as run:
+            self.assertEqual(core.detect_providers(binary.name), ["antigravity", "copilot"])
+            self.assertEqual(run.call_args.args[0], [binary.name, "detect", "--all", "--json"])
+
+    def test_detect_providers_failure_is_swallowed(self):
+        with tempfile.NamedTemporaryFile() as binary, \
+                mock.patch.object(core.subprocess, "run", side_effect=OSError("boom")):
+            self.assertEqual(core.detect_providers(binary.name), [])
+        failed = mock.Mock(returncode=2, stdout="", stderr="nope")
+        with tempfile.NamedTemporaryFile() as binary, \
+                mock.patch.object(core.subprocess, "run", return_value=failed):
+            self.assertEqual(core.detect_providers(binary.name), [])
+
+    def test_antigravity_metrics_from_agy_usage(self):
+        usage = {
+            "status": "SUCCESS",
+            "command": {"name": "usage", "data": {"groups": [
+                {"name": "Gemini Models", "buckets": [
+                    {"id": "gemini-weekly", "window": "weekly", "remaining_fraction": 0.0849,
+                     "reset_time": "2026-12-20T12:08:11Z"},
+                    {"id": "gemini-5h", "window": "5h", "remaining_fraction": 1.0},
+                    {"id": "off", "window": "5h", "remaining_fraction": 0.2, "disabled": True},
+                ]},
+                {"name": "Claude and GPT models", "buckets": [
+                    {"id": "3p-weekly", "window": "weekly", "remaining_fraction": 1.0},
+                    {"id": "3p-5h", "window": "5h", "remaining_fraction": 2.0},
+                ]},
+            ]}},
+        }
+        metrics = core.antigravity_metrics(usage)
+        self.assertEqual([(m["label"], m["percent"], m["value"]) for m in metrics], [
+            ("Gemini weekly", 92, "92%"),
+            ("Gemini 5h", 0, "0%"),
+            ("Claude/GPT weekly", 0, "0%"),
+            ("Claude/GPT 5h", 0, "0%"),
+        ])
+        self.assertEqual(metrics[0]["reset_at"], "2026-12-20T12:08:11Z")
+        self.assertEqual(core.antigravity_metrics({"status": "ERROR"}), [])
+        self.assertEqual(core.antigravity_metrics({}), [])
+
+    def test_antigravity_fallback_replaces_error_entry(self):
+        report = {"entries": [
+            {"id": "anthropic", "brand": "anthropic", "display_name": "Claude",
+             "status": "ready", "metrics": [{"label": "Session", "percent": 10}]},
+            {"id": "antigravity", "brand": "antigravity", "status": "error", "metrics": []},
+        ]}
+        usage = {"status": "SUCCESS", "command": {"data": {"groups": [
+            {"name": "Gemini Models", "buckets": [
+                {"id": "gemini-weekly", "window": "weekly",
+                 "remaining_fraction": 0.0849}]}]}}}
+        merged = core.add_antigravity_fallback(report, usage)
+        self.assertEqual([e["id"] for e in merged["entries"]], ["anthropic", "antigravity"])
+        self.assertEqual(merged["entries"][1]["status"], "ready")
+        self.assertEqual(merged["entries"][1]["metrics"][0]["percent"], 92)
+        self.assertEqual(report["entries"][1]["status"], "error")  # original untouched
+        rows = core.provider_rows(merged)
+        self.assertEqual([r["id"] for r in rows], ["anthropic", "antigravity"])
+        self.assertEqual(rows[1]["value"], "92%")
+
+    def test_antigravity_fallback_appends_when_missing(self):
+        report = {"entries": []}
+        usage = {"status": "SUCCESS", "command": {"data": {"groups": [
+            {"name": "Gemini Models", "buckets": [
+                {"id": "gemini-5h", "window": "5h", "remaining_fraction": 0.25}]}]}}}
+        merged = core.add_antigravity_fallback(report, usage)
+        self.assertEqual(merged["entries"][0]["id"], "antigravity")
+        self.assertEqual(merged["entries"][0]["metrics"][0]["percent"], 75)
+        self.assertEqual(report["entries"], [])
+
+    def test_antigravity_fallback_keeps_ready_entry(self):
+        report = {"entries": [{"id": "antigravity", "brand": "antigravity", "status": "ready",
+                               "metrics": [{"label": "Gemini", "percent": 40}]}]}
+        with mock.patch.object(core, "agy_usage") as usage:
+            self.assertIs(core.add_antigravity_fallback(report), report)
+            usage.assert_not_called()
+
+    def test_antigravity_fallback_ignores_agy_failure(self):
+        report = {"entries": [{"id": "antigravity", "brand": "antigravity",
+                               "status": "error", "metrics": []}]}
+        with mock.patch.object(core, "agy_usage", return_value=None):
+            self.assertIs(core.add_antigravity_fallback(report), report)
+
+    def test_agy_usage_command_and_failure(self):
+        done = mock.Mock(returncode=0, stdout='{"status":"SUCCESS"}', stderr="")
+        with mock.patch.object(core.subprocess, "run", return_value=done) as run:
+            self.assertEqual(core.agy_usage("/x/agy"), {"status": "SUCCESS"})
+            self.assertEqual(run.call_args.args[0],
+                             ["/x/agy", "--log-file", os.devnull, "usage", "--json"])
+        with mock.patch.object(core.subprocess, "run", side_effect=OSError("missing")):
+            self.assertIsNone(core.agy_usage("/x/agy"))
+
+    def test_fetch_report_detects_and_adds_antigravity(self):
+        detect = mock.Mock(returncode=0, stdout='{"enabled":["antigravity"]}', stderr="")
+        usage = mock.Mock(returncode=0, stdout=json.dumps({"entries": [
+            {"id": "antigravity", "brand": "antigravity",
+             "status": "error", "metrics": []}]}), stderr="")
+        agy = {"status": "SUCCESS", "command": {"data": {"groups": [
+            {"name": "Gemini Models", "buckets": [
+                {"id": "gemini-weekly", "window": "weekly",
+                 "remaining_fraction": 0.1}]}]}}}
+        with tempfile.NamedTemporaryFile() as binary, \
+                mock.patch.object(core.subprocess, "run", side_effect=[detect, usage]) as run, \
+                mock.patch.object(core, "agy_usage", return_value=agy):
+            report = core.fetch_report(binary=binary.name)
+        self.assertEqual([call.args[0][0] for call in run.call_args_list],
+                         [binary.name, binary.name])
+        self.assertEqual(report["entries"][0]["metrics"][0]["percent"], 90)
+
+    def test_fetch_report_survives_detect_failure(self):
+        usage = mock.Mock(returncode=0, stdout='{"entries": []}', stderr="")
+        with tempfile.NamedTemporaryFile() as binary, \
+                mock.patch.object(core.subprocess, "run",
+                                  side_effect=[OSError("detect failed"), usage]), \
+                mock.patch.object(core, "agy_usage", return_value=None):
+            report = core.fetch_report(binary=binary.name)
+        self.assertEqual(report, {"entries": []})
 
 
 if __name__ == "__main__":
