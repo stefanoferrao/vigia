@@ -26,9 +26,10 @@ CPU, RAM and GPU on the same line.
 - **Stable width**: the pill does not change size when usage fluctuates.
 - **Icons** in three styles: brand color, monochrome, or monochrome with a color alert when usage gets tight.
 - **CPU / RAM / GPU** optional, off by default.
-- **Which limit to show**: in *What to watch*, choose per provider the window that
-  matters — 5h session, weekly, monthly — or a limit of the plan itself, such as
-  Claude's `Fable (7d)`. The default is the most consumed one.
+- **Which limit to show and what to watch**: in *What to watch*, choose per provider
+  the window that matters — 5h session, weekly, monthly — or a limit of the plan
+  itself, such as Claude's `Fable (7d)`; in the same submenu, uncheck **Watch this
+  CLI** to disable a provider. The default is the most consumed one.
 - **Island mode**: dock the pill to the top edge like a *Dynamic Island* — only a thin
   strip shows; it opens on mouse hover (or on a click, which pins it open).
   Dragging the island drops it anywhere and it **snaps to the nearest edge** (top, bottom, left or right). *Island position* in the menu offers 12 docking spots (edge × position along it).
@@ -127,8 +128,9 @@ anthropic = "Weekly (7d)"
 ```
 
 To choose what appears, use the **Items** menu (a checkbox per provider and per
-CPU/RAM/GPU) — the choice goes to `hide_providers` and `hide_system`. Hidden items
-remain listed in the menu, so you can bring them back. With `icon_style =
+CPU/RAM/GPU) or uncheck **Watch this CLI** in the provider's submenu under *What to
+watch* — the choice goes to `hide_providers` and `hide_system`. Hidden items remain
+listed in the menu, so you can bring them back. With `icon_style =
 "alert"`, the numbers turn amber and red according to `alert_warn` / `alert_critical`.
 
 The `[overlay.positions]` table stores each monitor's offset (key = screen

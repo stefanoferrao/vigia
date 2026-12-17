@@ -1606,6 +1606,7 @@ class VigIA(QObject):
         self.metrics = core.SystemMetrics()
         self.windows = []
         self.rows = []
+        self.provider_actions = []
         self.report = {}
         self.hidden = False
         self.refreshing = False
@@ -1693,6 +1694,14 @@ class VigIA(QObject):
         for window in self.windows:
             window.set_rows(self.rows)
 
+    def sync_provider_actions(self, provider_id, checked):
+        wanted = provider_id.lower()
+        for action_id, action in self.provider_actions:
+            if action_id == wanted and action.isChecked() != checked:
+                blocker = action.blockSignals(True)
+                action.setChecked(checked)
+                action.blockSignals(blocker)
+
     def toggle_provider(self, provider_id, checked):
         hidden = self.hidden_items("hide_providers")
         if checked:
@@ -1700,6 +1709,7 @@ class VigIA(QObject):
         else:
             hidden.add(provider_id.lower())
         self.set_hidden("hide_providers", hidden)
+        self.sync_provider_actions(provider_id, checked)
         self.apply_rows()
 
     def toggle_system(self, name, checked):
@@ -1830,6 +1840,7 @@ class VigIA(QObject):
     # -- menu ----------------------------------------------------------------
     def popup_menu(self, anchor=None, pos=None, open_key=None):
         menu = StickyMenu(parent=anchor)
+        self.provider_actions = []
         self.menu_anchor = anchor
         menu.setStyleSheet(menu_qss())
         self.menu = menu
@@ -1907,6 +1918,7 @@ class VigIA(QObject):
             action.toggled.connect(
                 lambda checked, pid=row["id"]: self.toggle_provider(pid, checked))
             items_menu.addAction(action)
+            self.provider_actions.append((row["id"].lower(), action))
         missing = sorted(hidden_providers - {row["id"].lower() for row in self.rows})
         for provider_id in missing:
             action = QAction(provider_id, items_menu)
@@ -1915,6 +1927,7 @@ class VigIA(QObject):
             action.toggled.connect(
                 lambda checked, pid=provider_id: self.toggle_provider(pid, checked))
             items_menu.addAction(action)
+            self.provider_actions.append((provider_id.lower(), action))
         items_menu.addSeparator()
         hidden_system = self.hidden_items("hide_system")
         for name in ("CPU", "RAM", "GPU"):
@@ -1933,6 +1946,14 @@ class VigIA(QObject):
                 continue
             provider_menu = self.submenu(
                 watch_menu, str(entry.get("display_name") or entry.get("name") or provider_id))
+            watch_toggle = QAction(self.config.t("watch_provider"), provider_menu)
+            watch_toggle.setCheckable(True)
+            watch_toggle.setChecked(provider_id.lower() not in hidden_providers)
+            watch_toggle.toggled.connect(
+                lambda checked, pid=provider_id: self.toggle_provider(pid, checked))
+            provider_menu.addAction(watch_toggle)
+            self.provider_actions.append((provider_id.lower(), watch_toggle))
+            provider_menu.addSeparator()
             group = QActionGroup(provider_menu)
             choice = self.config.metric_choice(provider_id)
             chosen = None if choice == "auto" else core.matching_metric(entry, choice)

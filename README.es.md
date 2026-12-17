@@ -26,9 +26,10 @@ CPU, RAM y GPU en la misma línea.
 - **Ancho estable**: la píldora no cambia de tamaño cuando el uso oscila.
 - **Iconos** en tres estilos: color de marca, monocromático, o monocromático con alerta de color cuando el uso aprieta.
 - **CPU / RAM / GPU** opcionales, desactivados por defecto.
-- **Qué límite mostrar**: en *Qué vigilar*, elige por proveedor la ventana que
-  importa — sesión de 5h, semanal, mensual — o un límite del propio plan, como el
-  `Fable (7d)` de Claude. Por defecto se muestra el más consumido.
+- **Qué límite mostrar y qué vigilar**: en *Qué vigilar*, elige por proveedor la
+  ventana que importa — sesión de 5h, semanal, mensual — o un límite del propio plan,
+  como el `Fable (7d)` de Claude; en el mismo submenú, desmarca **Vigilar esta CLI**
+  para desactivar un proveedor. Por defecto se muestra el más consumido.
 - **Modo isla**: ancla la píldora al borde superior como una *Dynamic Island* — solo
   se ve una franja fina; se abre al pasar el ratón (o con un clic, que la fija abierta).
   Al arrastrar la isla se suelta en cualquier lugar y **se pega al borde más cercano** (arriba, abajo, izquierda o derecha). *Posición de la isla* ofrece 12 anclajes (borde × posición en el borde).
@@ -127,7 +128,8 @@ anthropic = "Weekly (7d)"
 ```
 
 Para elegir qué aparece, usa el menú **Elementos** (casilla por proveedor y por
-CPU/RAM/GPU) — la elección va a `hide_providers` y `hide_system`. Los elementos ocultos
+CPU/RAM/GPU) o desmarca **Vigilar esta CLI** en el submenú del proveedor en *Qué
+vigilar* — la elección va a `hide_providers` y `hide_system`. Los elementos ocultos
 siguen listados en el menú, así que se pueden volver a mostrar. Con `icon_style =
 "alert"`, los números se vuelven ámbar y rojos según `alert_warn` / `alert_critical`.
 

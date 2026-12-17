@@ -2,6 +2,7 @@
 
 import os
 import unittest
+from types import SimpleNamespace
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
@@ -56,6 +57,63 @@ class RenderTests(unittest.TestCase):
         pixmap = vigia_qt.gear_pixmap(12, 1.0)
         self.assertIsNotNone(pixmap)
         self.assertFalse(pixmap.isNull())
+
+
+@unittest.skipUnless(HAVE_QT, "PySide6 indisponível")
+class ProviderToggleTests(unittest.TestCase):
+    class FakeAction:
+        def __init__(self, checked):
+            self.checked = checked
+            self.blocked = False
+            self.emitted = 0
+
+        def isChecked(self):
+            return self.checked
+
+        def setChecked(self, checked):
+            if self.checked == checked:
+                return
+            self.checked = checked
+            if not self.blocked:
+                self.emitted += 1
+
+        def blockSignals(self, flag):
+            old = self.blocked
+            self.blocked = bool(flag)
+            return old
+
+    class FakeConfig:
+        def __init__(self):
+            self.values = {"hide_providers": ""}
+
+        def get(self, key):
+            return self.values[key]
+
+        def set(self, key, value):
+            self.values[key] = value
+
+    def test_toggle_provider_hides_and_restores_every_checkbox(self):
+        first, second, other = self.FakeAction(True), self.FakeAction(True), self.FakeAction(True)
+        applied = []
+        holder = SimpleNamespace(
+            config=self.FakeConfig(),
+            provider_actions=[("antigravity", first), ("antigravity", second),
+                              ("openai", other)],
+        )
+        for name in ("hidden_items", "set_hidden", "sync_provider_actions", "toggle_provider"):
+            setattr(holder, name, getattr(vigia_qt.VigIA, name).__get__(holder))
+        holder.apply_rows = lambda: applied.append(True)
+
+        holder.toggle_provider("antigravity", False)
+        self.assertEqual(holder.config.get("hide_providers"), "antigravity")
+        self.assertEqual([first.checked, second.checked, other.checked], [False, False, True])
+        self.assertEqual([first.emitted, second.emitted], [0, 0])
+        self.assertEqual(len(applied), 1)
+
+        holder.toggle_provider("antigravity", True)
+        self.assertEqual(holder.config.get("hide_providers"), "")
+        self.assertEqual([first.checked, second.checked, other.checked], [True, True, True])
+        self.assertEqual(len(applied), 2)
 
 
 @unittest.skipUnless(HAVE_QT, "PySide6 indisponível")

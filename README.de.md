@@ -26,9 +26,10 @@ möchtest, CPU, RAM und GPU in derselben Zeile.
 - **Stabile Breite**: Die Pille ändert ihre Größe nicht, wenn die Nutzung schwankt.
 - **Symbole** in drei Stilen: Markenfarbe, einfarbig oder einfarbig mit Farbwarnung, wenn die Nutzung knapp wird.
 - **CPU / RAM / GPU** optional, standardmäßig aus.
-- **Welches Limit angezeigt wird**: Unter *Was überwachen* wählst du pro Anbieter das Fenster,
-  das zählt — 5-Stunden-Sitzung, wöchentlich, monatlich — oder ein Limit des Tarifs selbst, wie
-  `Fable (7d)` bei Claude. Standard ist das am stärksten verbrauchte.
+- **Welches Limit angezeigt wird und was überwacht wird**: Unter *Was überwachen* wählst du pro
+  Anbieter das Fenster, das zählt — 5-Stunden-Sitzung, wöchentlich, monatlich — oder ein Limit des
+  Tarifs selbst, wie `Fable (7d)` bei Claude; im selben Untermenü deaktivierst du mit
+  **Diese CLI überwachen** einen Anbieter. Standard ist das am stärksten verbrauchte.
 - **Inselmodus**: Dock die Pille am oberen Rand wie eine *Dynamic Island* — nur ein schmaler
   Streifen ist sichtbar; er öffnet sich beim Darüberfahren mit der Maus (oder per Klick, der ihn offen fixiert).
   Die Insel lässt sich frei ziehen und **rastet an der nächsten Kante ein** (oben, unten, links oder rechts). *Position der Insel* bietet 12 Andockplätze (Kante × Position entlang der Kante).
@@ -127,7 +128,8 @@ anthropic = "Weekly (7d)"
 ```
 
 Um festzulegen, was angezeigt wird, nutze das Menü **Elemente** (Kontrollkästchen pro Anbieter und für
-CPU/RAM/GPU) — die Auswahl landet in `hide_providers` und `hide_system`. Ausgeblendete Elemente
+CPU/RAM/GPU) oder deaktiviere **Diese CLI überwachen** im Untermenü des Anbieters unter *Was
+überwachen* — die Auswahl landet in `hide_providers` und `hide_system`. Ausgeblendete Elemente
 bleiben im Menü aufgelistet, sodass du sie zurückholen kannst. Mit `icon_style =
 "alert"` werden die Zahlen bernstein und rot gemäß `alert_warn` / `alert_critical`.
 

@@ -26,9 +26,10 @@ CPU, RAM e GPU na mesma linha.
 - **Largura estável**: a pílula não muda de tamanho quando o uso oscila.
 - **Ícones** em três estilos: cor da marca, monocromático, ou monocromático com alerta de cor quando o uso aperta.
 - **CPU / RAM / GPU** opcionais, desligados por padrão.
-- **Qual limite mostrar**: em *O que vigiar*, escolha por provedor a janela que
-  importa — sessão de 5h, semanal, mensal — ou um limite do próprio plano, como o
-  `Fable (7d)` do Claude. O padrão é o mais consumido.
+- **Qual limite mostrar e o que vigiar**: em *O que vigiar*, escolha por provedor a
+  janela que importa — sessão de 5h, semanal, mensal — ou um limite do próprio plano,
+  como o `Fable (7d)` do Claude; no mesmo submenu, desmarque **Vigiar este CLI** para
+  desativar um provedor. O padrão é o mais consumido.
 - **Modo ilha**: encaixe a pílula na borda de cima como uma *Dynamic Island* — só uma
   faixa fina aparece; ela abre ao passar o mouse (ou com um clique, que a fixa aberta).
   Arrastar a ilha a solta em qualquer lugar e ela **gruda na borda mais próxima** (topo, base, esquerda ou direita). Em *Posição da ilha* há 12 encaixes (borda × posição na borda).
@@ -127,7 +128,8 @@ anthropic = "Weekly (7d)"
 ```
 
 Para escolher o que aparece, use o menu **Itens** (checkbox por provedor e por
-CPU/RAM/GPU) — a escolha vai para `hide_providers` e `hide_system`. Itens ocultos
+CPU/RAM/GPU) ou desmarque **Vigiar este CLI** no submenu do provedor em **O que
+vigiar** — a escolha vai para `hide_providers` e `hide_system`. Itens ocultos
 continuam listados no menu, então dá para trazê-los de volta. Com `icon_style =
 "alert"`, os números ficam âmbar e vermelho conforme `alert_warn` / `alert_critical`.
 

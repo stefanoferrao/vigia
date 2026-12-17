@@ -21,7 +21,7 @@ import urllib.request
 from datetime import datetime
 
 APP_NAME = "VigIA"
-VERSION = "2.5.6"
+VERSION = "2.5.7"
 IS_WINDOWS = platform.system() == "Windows"
 HOME = os.path.expanduser("~")
 MARGIN = 18
@@ -71,6 +71,7 @@ STRINGS = {
         "menu_metric": "O que vigiar",
         "metric_auto": "Maior uso (automático)",
         "metric_waiting": "Aguardando dados…",
+        "watch_provider": "Vigiar este CLI",
         "menu_island": "Modo ilha (encaixar na borda)",
         "size_small": "Pequeno", "size_medium": "Médio", "size_large": "Grande",
         "icons_brand": "Cor da marca", "icons_mono": "Monocromático",
@@ -123,6 +124,7 @@ STRINGS = {
         "menu_metric": "What to watch",
         "metric_auto": "Most used (auto)",
         "metric_waiting": "Waiting for data…",
+        "watch_provider": "Watch this CLI",
         "menu_island": "Island mode (dock to an edge)",
         "size_small": "Small", "size_medium": "Medium", "size_large": "Large",
         "icons_brand": "Brand colour", "icons_mono": "Monochrome",
@@ -175,6 +177,7 @@ STRINGS = {
         "menu_metric": "Qué vigilar",
         "metric_auto": "Mayor uso (automático)",
         "metric_waiting": "Esperando datos…",
+        "watch_provider": "Vigilar esta CLI",
         "menu_island": "Modo isla (anclar a un borde)",
         "size_small": "Pequeño", "size_medium": "Mediano", "size_large": "Grande",
         "icons_brand": "Color de marca", "icons_mono": "Monocromático",
@@ -227,6 +230,7 @@ STRINGS = {
         "menu_metric": "Quoi surveiller",
         "metric_auto": "Le plus utilisé (auto)",
         "metric_waiting": "En attente des données…",
+        "watch_provider": "Surveiller ce CLI",
         "menu_island": "Mode île (ancrer à un bord)",
         "size_small": "Petit", "size_medium": "Moyen", "size_large": "Grand",
         "icons_brand": "Couleur de marque", "icons_mono": "Monochrome",
@@ -279,6 +283,7 @@ STRINGS = {
         "menu_metric": "Was überwachen",
         "metric_auto": "Höchste Nutzung (automatisch)",
         "metric_waiting": "Warte auf Daten…",
+        "watch_provider": "Diese CLI überwachen",
         "menu_island": "Inselmodus (an einer Kante andocken)",
         "size_small": "Klein", "size_medium": "Mittel", "size_large": "Groß",
         "icons_brand": "Markenfarbe", "icons_mono": "Einfarbig",
