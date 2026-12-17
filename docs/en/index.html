@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VigIA — your AI agents' usage, at a glance</title>
-<meta name="description" content="A floating pill for Linux and Windows showing the usage of each AI agent: Claude, Codex, OpenCode and more. Island mode, seven themes in the DESIGN.md format, usage bars, a global hotkey and a per-provider choice of limit.">
+<meta name="description" content="A floating pill for Linux and Windows showing the usage of each AI agent: Claude, Codex, OpenCode, Antigravity, Copilot and more. Island mode, seven themes in the DESIGN.md format, usage bars, a global hotkey and a per-provider choice of limit.">
 <meta property="og:title" content="VigIA — your AI agents' usage, at a glance">
 <meta property="og:description" content="A floating pill with the usage of each AI agent, seven DESIGN.md themes and a 2-command install.">
 <meta property="og:type" content="website">
@@ -662,6 +662,8 @@
   .demos { display: grid; grid-template-columns: 1.15fr .85fr; gap: 16px; align-items: start; }
   @media (max-width: 880px) { .demos { grid-template-columns: 1fr; } }
   figure { margin: 0; }
+  .film { margin-bottom: 18px; }
+  .film-video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 10px; border: 1px solid var(--line); background: #08080c; }
   .frame {
     padding: 10px; border-radius: var(--r-xl); background: var(--surface); border: 1px solid var(--line);
     box-shadow: var(--shadow-1), var(--edge);
@@ -1048,18 +1050,18 @@
 <main id="main">
 
 <div class="wrap hero" id="top">
-  <a class="announce" href="#temas"><b>New in 2.5</b><span>Seven DESIGN.md themes, usage bars and accent color</span><i aria-hidden="true">→</i></a>
+  <a class="announce" href="#limites"><b>New in 2.5.7</b><span>Detects CLIs already logged in and lets you disable each one in What to watch</span><i aria-hidden="true">→</i></a>
   <h1>How much of your AI limit is gone, <span class="grad">at a glance.</span></h1>
   <p class="lede">
     A floating pill, frameless and with no panel icon, showing the usage of each
-    agent — Claude, Codex, OpenCode and more. CPU, RAM and GPU join the same line if
+    agent — Claude, Codex, OpenCode, Antigravity, Copilot and more. CPU, RAM and GPU join the same line if
     you want.
   </p>
   <div class="actions">
     <a class="btn btn-primary" href="#instalar">Install now <span class="arrow" aria-hidden="true">→</span></a>
     <a class="btn btn-ghost" href="#temas">Try the themes</a>
   </div>
-  <p class="meta">v2.5.5 · Python 3.11+ · PySide6 · MIT · Linux and Windows</p>
+  <p class="meta">v2.5.7 · Python 3.11+ · PySide6 · MIT · Linux and Windows</p>
 
   <div class="screen-wrap">
     <div class="screen" id="screen" data-mode="island">
@@ -1204,7 +1206,7 @@
         <span class="tag">[overlay.metrics]</span>
         <h3>What to watch, per provider</h3>
         <p>5&nbsp;h session, weekly, monthly or a limit of the plan itself — like Claude's
-        <code>Fable (7d)</code>.</p>
+        <code>Fable (7d)</code>. You can also turn off a provider you do not want to watch.</p>
         <div class="viz"><div class="mlist" id="metricList" role="radiogroup" aria-label="Limit shown for Claude"></div></div>
       </article>
 
@@ -1233,6 +1235,15 @@
       <p>Real captures of the app running — the pill, the menu and the limit choice. Click
       to enlarge.</p>
     </div>
+    <figure class="frame reveal film">
+      <video class="film-video" controls muted loop autoplay playsinline preload="metadata" poster="../assets/vigia-2.5.7-poster.jpg" width="1920" height="1080" aria-label="VigIA 2.5.7 update film">
+        <source src="../assets/vigia-2.5.7.mp4" type="video/mp4">
+      </video>
+      <figcaption><b>VigIA 2.5.7 in 21 seconds.</b> Automatic detection of CLIs already
+      logged in, Antigravity's quota read via <code>agy usage --json</code> and the
+      <b>Watch this CLI</b> checkbox in <b>What to watch</b>. Music: "Eunoia" by Nihilore
+      (CC BY 4.0); credits and source in <code>cinetic/vigia-update/</code>.</figcaption>
+    </figure>
     <div class="demos">
       <div class="reveal">
         <figure class="frame">
@@ -1425,7 +1436,9 @@ cd vigia && ./install.sh">copy</button></div>
 
     <div class="note">
       <div><b>Quota data:</b> VigIA reads the numbers from the
-        <a href="https://github.com/akitaonrails/ai-usagebar" target="_blank" rel="noopener">ai-usagebar</a> CLI.
+        <a href="https://github.com/akitaonrails/ai-usagebar" target="_blank" rel="noopener">ai-usagebar</a> CLI
+        and enables by itself the CLIs already logged in (Claude, Codex, OpenCode, Antigravity, Copilot...).
+        When ai-usagebar has no Antigravity quota, VigIA queries <code>agy usage --json</code> directly.
         Without it the pill opens, but shows no numbers.</div>
       <div><b>Linux:</b> needs <code>libxcb-cursor0</code> (the installer warns and tries to
         resolve it via apt, dnf or pacman).</div>
@@ -1455,7 +1468,8 @@ cd vigia && ./install.sh">copy</button></div>
           <span class="mini-label" id="miniLabel">Weekly (7d)</span>
         </span>
         <p class="small">Pick above to see what the pill would show. In the app, the same
-        happens in <b>What to watch</b>.</p>
+        happens in <b>What to watch</b> — and each provider's submenu has the
+        <b>Watch this CLI</b> checkbox to disable it.</p>
       </div>
       <figure class="frame reveal">
         <button class="zoom" type="button" aria-label="Enlarge the What to watch capture">

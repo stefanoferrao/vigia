@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VigIA — die Nutzung deiner KI-Agenten auf einen Blick</title>
-<meta name="description" content="Schwebende Pille für Linux und Windows mit dem Verbrauch jedes KI-Agenten: Claude, Codex, OpenCode und mehr. Inselmodus, sieben Designs im DESIGN.md-Format, Nutzungsbalken, globales Tastenkürzel und Wahl des Limits pro Anbieter.">
+<meta name="description" content="Schwebende Pille für Linux und Windows mit dem Verbrauch jedes KI-Agenten: Claude, Codex, OpenCode, Antigravity, Copilot und mehr. Inselmodus, sieben Designs im DESIGN.md-Format, Nutzungsbalken, globales Tastenkürzel und Wahl des Limits pro Anbieter.">
 <meta property="og:title" content="VigIA — die Nutzung deiner KI-Agenten auf einen Blick">
 <meta property="og:description" content="Eine schwebende Pille mit dem Verbrauch jedes KI-Agenten, sieben DESIGN.md-Designs und Installation mit 2 Befehlen.">
 <meta property="og:type" content="website">
@@ -662,6 +662,8 @@
   .demos { display: grid; grid-template-columns: 1.15fr .85fr; gap: 16px; align-items: start; }
   @media (max-width: 880px) { .demos { grid-template-columns: 1fr; } }
   figure { margin: 0; }
+  .film { margin-bottom: 18px; }
+  .film-video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 10px; border: 1px solid var(--line); background: #08080c; }
   .frame {
     padding: 10px; border-radius: var(--r-xl); background: var(--surface); border: 1px solid var(--line);
     box-shadow: var(--shadow-1), var(--edge);
@@ -1048,18 +1050,18 @@
 <main id="main">
 
 <div class="wrap hero" id="top">
-  <a class="announce" href="#temas"><b>Neu in 2.5</b><span>Sieben DESIGN.md-Designs, Nutzungsbalken und Akzentfarbe</span><i aria-hidden="true">→</i></a>
+  <a class="announce" href="#limites"><b>Neu in 2.5.7</b><span>Erkennt bereits angemeldete CLIs und lässt dich jeden unter Was überwachen deaktivieren</span><i aria-hidden="true">→</i></a>
   <h1>Wie viel von deinem KI-Limit schon weg ist, <span class="grad">auf einen Blick.</span></h1>
   <p class="lede">
     Eine schwebende Pille ohne Rahmen und ohne Symbol in der Leiste, mit dem Verbrauch
-    jedes Agenten — Claude, Codex, OpenCode und mehr. CPU, RAM und GPU erscheinen
+    jedes Agenten — Claude, Codex, OpenCode, Antigravity, Copilot und mehr. CPU, RAM und GPU erscheinen
     auf Wunsch in derselben Zeile.
   </p>
   <div class="actions">
     <a class="btn btn-primary" href="#instalar">Jetzt installieren <span class="arrow" aria-hidden="true">→</span></a>
     <a class="btn btn-ghost" href="#temas">Designs ausprobieren</a>
   </div>
-  <p class="meta">v2.5.5 · Python 3.11+ · PySide6 · MIT · Linux und Windows</p>
+  <p class="meta">v2.5.7 · Python 3.11+ · PySide6 · MIT · Linux und Windows</p>
 
   <div class="screen-wrap">
     <div class="screen" id="screen" data-mode="island">
@@ -1204,7 +1206,7 @@
         <span class="tag">[overlay.metrics]</span>
         <h3>Was überwachen, pro Anbieter</h3>
         <p>5-Stunden-Sitzung, wöchentlich, monatlich oder ein Limit des Tarifs selbst — wie
-        <code>Fable (7d)</code> bei Claude.</p>
+        <code>Fable (7d)</code> bei Claude. Du kannst einen Anbieter auch deaktivieren.</p>
         <div class="viz"><div class="mlist" id="metricList" role="radiogroup" aria-label="Für Claude angezeigtes Limit"></div></div>
       </article>
 
@@ -1233,6 +1235,15 @@
       <p>Echte Aufnahmen der laufenden App — die Pille, das Menü und die Wahl des Limits. Klicke
       zum Vergrößern.</p>
     </div>
+    <figure class="frame reveal film">
+      <video class="film-video" controls muted loop autoplay playsinline preload="metadata" poster="../assets/vigia-2.5.7-poster.jpg" width="1920" height="1080" aria-label="VigIA 2.5.7 Update-Film">
+        <source src="../assets/vigia-2.5.7.mp4" type="video/mp4">
+      </video>
+      <figcaption><b>VigIA 2.5.7 in 21 Sekunden.</b> Automatische Erkennung bereits
+      angemeldeter CLIs, Antigravity-Kontingent über <code>agy usage --json</code> und das
+      Kästchen <b>Diese CLI überwachen</b> unter <b>Was überwachen</b>. Musik: „Eunoia“ von
+      Nihilore (CC BY 4.0); Credits und Quelle in <code>cinetic/vigia-update/</code>.</figcaption>
+    </figure>
     <div class="demos">
       <div class="reveal">
         <figure class="frame">
@@ -1425,7 +1436,9 @@ cd vigia && ./install.sh">kopieren</button></div>
 
     <div class="note">
       <div><b>Kontingentdaten:</b> VigIA liest die Zahlen aus dem CLI
-        <a href="https://github.com/akitaonrails/ai-usagebar" target="_blank" rel="noopener">ai-usagebar</a>.
+        <a href="https://github.com/akitaonrails/ai-usagebar" target="_blank" rel="noopener">ai-usagebar</a>
+        und aktiviert selbst die bereits angemeldeten CLIs (Claude, Codex, OpenCode, Antigravity, Copilot...).
+        Fehlt dem ai-usagebar das Antigravity-Kontingent, fragt VigIA <code>agy usage --json</code> direkt ab.
         Ohne es öffnet sich die Pille, bleibt aber ohne Zahlen.</div>
       <div><b>Linux:</b> braucht <code>libxcb-cursor0</code> (das Installationsprogramm warnt und versucht,
         es über apt, dnf oder pacman zu lösen).</div>
@@ -1455,7 +1468,8 @@ cd vigia && ./install.sh">kopieren</button></div>
           <span class="mini-label" id="miniLabel">Weekly (7d)</span>
         </span>
         <p class="small">Wähle oben, um zu sehen, was die Pille anzeigen würde. In der App geht das
-        Gleiche unter <b>Was überwachen</b>.</p>
+        Gleiche unter <b>Was überwachen</b> — und das Untermenü jedes Anbieters hat das
+        Kontrollkästchen <b>Diese CLI überwachen</b>, um ihn zu deaktivieren.</p>
       </div>
       <figure class="frame reveal">
         <button class="zoom" type="button" aria-label="Aufnahme von „Was überwachen“ vergrößern">
