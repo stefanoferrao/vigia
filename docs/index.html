@@ -1425,8 +1425,10 @@ cd vigia && ./install.sh">copiar</button></div>
 
     <div class="note">
       <div><b>Dados das cotas:</b> o VigIA lê os números do CLI
-        <a href="https://github.com/akitaonrails/ai-usagebar" target="_blank" rel="noopener">ai-usagebar</a>.
-        Sem ele a pílula abre, mas fica sem números.</div>
+        <a href="https://github.com/akitaonrails/ai-usagebar" target="_blank" rel="noopener">ai-usagebar</a>
+        e liga sozinho os CLIs já logados (Claude, Codex, OpenCode, Antigravity, Copilot...).
+        Quando o ai-usagebar não traz a cota do Antigravity, o VigIA consulta o
+        <code>agy usage --json</code> direto. Sem o ai-usagebar a pílula abre, mas fica sem números.</div>
       <div><b>Linux:</b> precisa de <code>libxcb-cursor0</code> (o instalador avisa e tenta
         resolver via apt, dnf ou pacman).</div>
       <div><b>Atalhos com Super:</b> o sistema costuma capturá-los antes do app — por isso o

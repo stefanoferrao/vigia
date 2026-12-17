@@ -161,7 +161,10 @@ Disponibles: `pt`, `en`, `es`, `fr`, `de`.
 
 ## Cómo se leen los datos
 
-- **Proveedores**: `ai-usagebar usage --json`, cada 5 minutos. Cada píldora muestra un
+- **Proveedores**: `ai-usagebar usage --json`, cada 5 minutos. Antes de cada lectura VigIA
+  ejecuta `ai-usagebar detect --all`, que habilita los CLIs ya conectados en la máquina
+  (Claude, Codex, OpenCode, Antigravity, Copilot...). Cuando `ai-usagebar` no trae
+  métricas de Antigravity, VigIA lee `agy usage --json` directamente. Cada píldora muestra un
   límite de ese proveedor: el elegido en *Qué vigilar* o, por defecto, el más consumido.
 - **CPU/RAM**: `psutil` cuando está disponible; en Linux, `/proc/stat` y `/proc/meminfo`; en Windows, la API del sistema.
 - **GPU**: `gpu_busy_percent` de `sysfs` (Linux) o `nvidia-smi` (cuando existe).
