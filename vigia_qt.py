@@ -820,11 +820,13 @@ class RingReading(QWidget):
     strokes and a soft pulse when a critical value breathes.
     """
 
-    def __init__(self, pill, key, style, metrics):
+    def __init__(self, pill, key, style, metrics, brand="", name=""):
         super().__init__()
         self.pill = pill
         self.key = key
         self.style = style
+        self.brand = brand or ""
+        self.name = name or ""
         self.anim = None
         self.glide_anim = None
         self.tweens = {}
@@ -888,10 +890,58 @@ class RingReading(QWidget):
         self.setFixedHeight(int(round(max(self.ring_d, self.text_h))))
         self.percent = max((item["percent"] or 0 for item in self.items), default=0)
         self.critical = any(item["critical"] for item in self.items)
+        self.icon_px = self._icon_px()
+        self.icon_tint = None
+        self.icon_pixmap = None
+        self._sync_icon()
         if newly_critical:
             self.tween("shake", 0.0, 1.0, 520, QEasingCurve.Linear)
         self.retarget()
         self.glide()
+
+    def _ring_radii(self):
+        """(outer radius, inner radius) of the concentric pair, in logical px."""
+        stroke = self.stroke()
+        outer = self.ring_d / 2.0 - stroke / 2.0
+        inner = max(stroke, outer - stroke - max(1.2, stroke * 0.5))
+        return outer, inner
+
+    def _icon_px(self):
+        """Provider icon fits inside the innermost ring's hole, with a little air."""
+        stroke = self.stroke()
+        if self.style in ("double", "split"):
+            outer, inner = self._ring_radii()
+            hole = max(4.0, (inner - stroke / 2.0) * 2.0 - 1.5)
+            wanted = hole * 0.86
+        else:
+            hole = max(4.0, self.ring_d - 2.0 * stroke)
+            wanted = hole * 0.66
+        return int(max(6, min(self.pill.css["icon"], round(wanted))))
+
+    def _sync_icon(self):
+        """(Re)render the brand mark in the current theme/icon style."""
+        if not self.brand or not core.icon_path(self.brand):
+            self.icon_pixmap = None
+            return
+        get = getattr(self.pill.app.config, "get", None)
+        style = get("icon_style") if callable(get) else "brand"
+        tint = core.icon_tint(self.brand, style)
+        if tint == self.icon_tint and self.icon_pixmap is not None:
+            return
+        self.icon_tint = tint
+        self.icon_pixmap = provider_pixmap(self.brand, tint, self.icon_px,
+                                           self.devicePixelRatioF())
+
+    def _draw_icon(self, painter, cx, cy):
+        if self.icon_pixmap is not None and not self.icon_pixmap.isNull():
+            painter.drawPixmap(QPointF(cx - self.icon_px / 2.0, cy - self.icon_px / 2.0),
+                               self.icon_pixmap)
+        elif self.name:
+            painter.setFont(self.label_font)
+            painter.setPen(QColor(core.THEME["text-secondary"]))
+            painter.drawText(QRectF(cx - self.ring_d / 2.0, cy - self.line_h / 2.0,
+                                    self.ring_d, self.line_h),
+                             Qt.AlignCenter, self.name[:2].upper())
 
     # Animations mirror Reading: tween drives a scalar, glide counts the gauges.
     def tween(self, attr, start, end, ms, curve=QEasingCurve.OutCubic, delay=0, overshoot=None):
@@ -1007,6 +1057,7 @@ class RingReading(QWidget):
             self.pill.tint_memory[item["mem_key"]] = item["target"]
             self.pill.crit_memory[item["mem_key"]] = critical
         self.critical = any(item["critical"] for item in self.items)
+        self._sync_icon()
         self.update()
 
     def pulse_opacity(self, item):
@@ -1058,9 +1109,8 @@ class RingReading(QWidget):
         height = self.height()
         cy = height / 2.0
         stroke = self.stroke()
-        radius = self.ring_d / 2.0 - stroke / 2.0
+        radius, inner = self._ring_radii()
         if self.style == "double" and len(self.items) >= 2:
-            inner = max(stroke, radius - stroke - max(1.2, stroke * 0.6))
             cx = self.ring_d / 2.0
             for item, ring_radius in ((self.items[0], radius), (self.items[1], inner)):
                 painter.save()
@@ -1078,14 +1128,16 @@ class RingReading(QWidget):
                           item["shown"] / 100.0, item["bar"], stroke)
                 painter.restore()
         elif self.style == "split" and self.items:
+            # Codex-desktop-like split: two detached semicircles with a clear
+            # air gap; the 5h arc (top) sits on a slightly smaller radius.
             cx = self.ring_d / 2.0
-            gap_deg = 6.0
-            spans = ((180.0 - gap_deg / 2.0, -(180.0 - gap_deg)),   # top half: 5h
-                     (-gap_deg / 2.0, -(180.0 - gap_deg)))          # bottom half: weekly
-            for item, (start, span) in zip(self.items[:2], spans):
+            half_span = 78.0  # 156° arcs, 24° of air on each side
+            arcs = ((inner, 90.0 + half_span, -2.0 * half_span),      # top: 5h, smaller
+                    (radius, -90.0 + half_span, -2.0 * half_span))    # bottom: weekly
+            for item, (ring_radius, start, span) in zip(self.items[:2], arcs):
                 painter.save()
                 painter.setOpacity(painter.opacity() * self.pulse_opacity(item))
-                self._arc(painter, cx, cy, radius, start, span,
+                self._arc(painter, cx, cy, ring_radius, start, span,
                           item["shown"] / 100.0, item["bar"], stroke)
                 painter.restore()
         elif self.items:
@@ -1095,6 +1147,14 @@ class RingReading(QWidget):
             self._arc(painter, self.ring_d / 2.0, cy, radius, 90.0, -360.0,
                       item["shown"] / 100.0, item["bar"], stroke)
             painter.restore()
+
+        # Provider mark sits inside the ring(s).
+        if self.style == "twin":
+            for cx in (self.ring_d / 2.0,
+                       self.ring_d + self.twin_gap + self.ring_d / 2.0):
+                self._draw_icon(painter, cx, cy)
+        else:
+            self._draw_icon(painter, self.ring_d / 2.0, cy)
 
         # Percentages on the right: 5h on top, weekly underneath.
         x_text = self.rings_w + self.gap
@@ -1269,8 +1329,8 @@ class Pill(QWidget):
         self.readings.append(widget)
         return widget
 
-    def ring_reading(self, key, style, metrics):
-        widget = RingReading(self, key, style, metrics)
+    def ring_reading(self, key, style, metrics, brand="", name=""):
+        widget = RingReading(self, key, style, metrics, brand, name)
         self.readings.append(widget)
         return widget
 
@@ -1341,33 +1401,36 @@ class Pill(QWidget):
         for index, row in enumerate(rows):
             if index:
                 self.add_gap(self.block_gap())
-            if not row["brand"] or not core.icon_path(row["brand"]):
-                initials = QLabel(row["name"][:2].upper())
-                font = QFont(initials.font())
-                font.setPixelSize(self.css["font"])
-                font.setBold(True)
-                initials.setFont(font)
-                self.themed.append(lambda w=initials: w.setStyleSheet(
-                    f"color: {core.THEME['text-secondary']};"))
-                self.themed[-1]()
-                initials.setFixedWidth(self.css["icon"] + 2)
-                initials.setAlignment(Qt.AlignCenter)
-                initials.setAttribute(Qt.WA_TransparentForMouseEvents, True)
-                self.add_item(initials)
-            else:
-                icon = QLabel()
-                self.themed.append(lambda w=icon, b=row["brand"]: w.setPixmap(provider_pixmap(
-                    b, core.icon_tint(b, self.app.config.get("icon_style")),
-                    self.css["icon"], dpr)))
-                self.themed[-1]()
-                icon.setFixedSize(self.css["icon"], self.css["icon"])
-                icon.setAttribute(Qt.WA_TransparentForMouseEvents, True)
-                self.add_item(icon)
             row_style = row.get("style", "classic")
             pair = row.get("pair") or {}
-            if row_style != "classic" and pair:
-                ordered = [pair[window] for window in ("5h", "weekly") if window in pair]
-                value = self.ring_reading(f"provider:{row['id']}", row_style, ordered)
+            ordered = [pair[window] for window in ("5h", "weekly") if window in pair]
+            uses_ring = row_style != "classic" and bool(ordered)
+            if not uses_ring:
+                if not row["brand"] or not core.icon_path(row["brand"]):
+                    initials = QLabel(row["name"][:2].upper())
+                    font = QFont(initials.font())
+                    font.setPixelSize(self.css["font"])
+                    font.setBold(True)
+                    initials.setFont(font)
+                    self.themed.append(lambda w=initials: w.setStyleSheet(
+                        f"color: {core.THEME['text-secondary']};"))
+                    self.themed[-1]()
+                    initials.setFixedWidth(self.css["icon"] + 2)
+                    initials.setAlignment(Qt.AlignCenter)
+                    initials.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+                    self.add_item(initials)
+                else:
+                    icon = QLabel()
+                    self.themed.append(lambda w=icon, b=row["brand"]: w.setPixmap(provider_pixmap(
+                        b, core.icon_tint(b, self.app.config.get("icon_style")),
+                        self.css["icon"], dpr)))
+                    self.themed[-1]()
+                    icon.setFixedSize(self.css["icon"], self.css["icon"])
+                    icon.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+                    self.add_item(icon)
+            if uses_ring:
+                value = self.ring_reading(f"provider:{row['id']}", row_style, ordered,
+                                          row["brand"], row["name"])
                 detail = " · ".join(
                     f"{spec.get('label') or spec['window']} {spec.get('value') or ''}".strip()
                     for spec in ordered)

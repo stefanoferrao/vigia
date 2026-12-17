@@ -65,6 +65,9 @@ class RingReadingTests(unittest.TestCase):
         def t(self, key, **kwargs):
             return vigia_qt.core.translate("pt", key, **kwargs)
 
+        def get(self, key, default=None):
+            return "brand" if key == "icon_style" else default
+
     class FakePill:
         def __init__(self):
             self.app = SimpleNamespace(config=RingReadingTests.FakeConfig())
@@ -95,10 +98,13 @@ class RingReadingTests(unittest.TestCase):
         for style in ("double", "split", "twin", "ring_5h", "ring_weekly"):
             with self.subTest(style=style):
                 widget = vigia_qt.RingReading(
-                    self.FakePill(), "provider:openai", style, self.metrics())
+                    self.FakePill(), "provider:openai", style, self.metrics(),
+                    brand="openai", name="Codex")
                 self.assertGreater(widget.width(), widget.ring_d)
                 self.assertEqual([item["window"] for item in widget.items],
                                  ["5h", "weekly"])
+                self.assertIsNotNone(widget.icon_pixmap)
+                self.assertLessEqual(widget.icon_px, widget.ring_d - 2 * widget.stroke())
                 pixmap = QPixmap(widget.size())
                 pixmap.fill(vigia_qt.Qt.transparent)
                 widget.render(pixmap)

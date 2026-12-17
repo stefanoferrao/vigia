@@ -11,8 +11,9 @@ esquerda e, à direita, as porcentagens empilhadas — 5h em cima, semanal embai
 ## Objetivos
 
 - Oferecer três desenhos de dois limites ao mesmo tempo: anel duplo concêntrico
-  (externo = 5h, interno = semanal), anel dividido ao meio (metade superior = 5h,
-  inferior = semanal) e dois anéis lado a lado (esquerdo = 5h, direito = semanal).
+  (externo = 5h, interno = semanal), anel dividido ao meio (metade superior = 5h
+  em raio ligeiramente menor, inferior = semanal, com vão visível entre as duas) e
+  dois anéis lado a lado (esquerdo = 5h, direito = semanal).
 - Oferecer também opções de um limite só (anel 5h, anel semanal) e o clássico.
 - Valer para todos os provedores que reportem as duas janelas; quem não tem o par
   continua no visual clássico.
@@ -33,6 +34,8 @@ esquerda e, à direita, as porcentagens empilhadas — 5h em cima, semanal embai
   maior uso. Sem par numérico, cai no clássico.
 - `RingReading` desenha arcos com traço arredondado, trilha no `divider` do tema
   e cor de cada limite pelas regras atuais (`brand` = realce; `alert` = estado).
+  O ícone do provedor fica no centro da(s) argola(s) (no estilo de dois anéis,
+  em cada anel) e não ocupa mais espaço fora delas.
 - Movimento com o vocabulário do Cinetic: `ease_out` cúbico no preenchimento
   (420 ms), revelação com leve overshoot, brilho suave no hover/mudança e pulso
   de opacidade quando crítico, sem animar além do padrão do app.
