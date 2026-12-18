@@ -899,6 +899,11 @@
   .note b { color: var(--text); font-weight: 600; }
 
   /* --------------------------------------------------------------- limits */
+  .ring-feature { margin-top: 28px; padding: 22px 24px; border: 1px solid var(--line-strong); border-radius: var(--r-lg); background: var(--surface-2); display: grid; gap: 10px; }
+  .ring-feature h3 { margin: 0; font-size: 20px; letter-spacing: -0.01em; }
+  .ring-feature p { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.65; }
+  .ring-feature .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+  .ring-feature .chips span { font: 500 11.5px var(--mono); color: var(--muted-2); border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; }
   .limits { display: grid; grid-template-columns: .95fr 1.05fr; gap: 32px; align-items: center; }
   @media (max-width: 880px) { .limits { grid-template-columns: 1fr; } }
   .picker { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; }
@@ -1050,7 +1055,7 @@
 <main id="main">
 
 <div class="wrap hero" id="top">
-  <a class="announce" href="#limites"><b>Nouveau dans la 2.5.7</b><span>Détecte les CLIs déjà connectés et permet de désactiver chacun dans Quoi surveiller</span><i aria-hidden="true">→</i></a>
+  <a class="announce" href="#limites"><b>Nouveau dans la 2.5.12</b><span>Limites en anneau : 5h et 7d ensemble, avec l'icône dans l'anneau et l'option de masquer les pourcentages</span><i aria-hidden="true">→</i></a>
   <h1>Quelle part de votre limite d'IA est déjà partie, <span class="grad">en un coup d'œil.</span></h1>
   <p class="lede">
     Une pastille flottante, sans cadre et sans icône dans la barre des tâches, avec la consommation de chaque agent — Claude, Codex, OpenCode, Antigravity, Copilot et plus. CPU, RAM et GPU s'ajoutent sur la même ligne si vous le souhaitez.
@@ -1059,7 +1064,7 @@
     <a class="btn btn-primary" href="#instalar">Installer maintenant <span class="arrow" aria-hidden="true">→</span></a>
     <a class="btn btn-ghost" href="#temas">Essayer les thèmes</a>
   </div>
-  <p class="meta">v2.5.7 · Python 3.11+ · PySide6 · MIT · Linux et Windows</p>
+  <p class="meta">v2.5.12 · Python 3.11+ · PySide6 · MIT · Linux et Windows</p>
 
   <div class="screen-wrap">
     <div class="screen" id="screen" data-mode="island">
@@ -1200,7 +1205,7 @@
         <span class="tag">[overlay.metrics]</span>
         <h3>Quoi surveiller, par fournisseur</h3>
         <p>Session de 5&nbsp;h, hebdomadaire, mensuelle ou une limite propre au plan — comme le
-        <code>Fable (7d)</code> de Claude. Vous pouvez aussi désactiver un fournisseur.</p>
+        <code>Fable (7d)</code> de Claude. Pour désactiver un fournisseur, utilisez le menu <b>Éléments</b>.</p>
         <div class="viz"><div class="mlist" id="metricList" role="radiogroup" aria-label="Limite affichée pour Claude"></div></div>
       </article>
 
@@ -1228,13 +1233,10 @@
       <p>Captures réelles de l'app en marche — la pastille, le menu et le choix de la limite. Cliquez pour agrandir.</p>
     </div>
     <figure class="frame reveal film">
-      <video class="film-video" controls muted loop autoplay playsinline preload="metadata" poster="../assets/vigia-2.5.7-poster.jpg" width="1920" height="1080" aria-label="Film de mise à jour de VigIA 2.5.7">
-        <source src="../assets/vigia-2.5.7.mp4" type="video/mp4">
+      <video class="film-video" controls muted loop autoplay playsinline preload="metadata" poster="../assets/vigia-2.5.12-poster.jpg" width="1920" height="1080" aria-label="Film de mise à jour de VigIA 2.5.12">
+        <source src="../assets/vigia-2.5.12.mp4" type="video/mp4">
       </video>
-      <figcaption><b>VigIA 2.5.7 en 21 secondes.</b> Détection automatique des CLIs déjà
-      connectés, quota d'Antigravity lu via <code>agy usage --json</code> et case
-      <b>Surveiller ce CLI</b> dans <b>Quoi surveiller</b>. Musique : « Eunoia » de Nihilore
-      (CC BY 4.0) ; crédits et source dans <code>cinetic/vigia-update/</code>.</figcaption>
+      <figcaption><b>VigIA 2.5.12 en 17 secondes.</b> Les deux limites dans un anneau : anneau double, anneau divisé (7d plus long, 5h plus court) ou deux anneaux côte à côte, l'icône de chaque IA au centre et l'option pour masquer les pourcentages. Musique : « Lore » de Nihilore (CC BY 4.0) ; crédits et source dans <code>cinetic/vigia-2.5.12/</code>.</figcaption>
     </figure>
     <div class="demos">
       <div class="reveal">
@@ -1441,14 +1443,14 @@ cd vigia && ./install.sh">copier</button></div>
       <div class="reveal force-alert">
         <div class="picker" role="group" aria-label="Limite affichée pour Claude">
           <button class="chip" type="button" data-metric="Session (5h)" aria-pressed="false">Session (5h)</button>
-          <button class="chip" type="button" data-metric="Weekly (7d)" aria-pressed="true">Weekly (7d)</button>
+          <button class="chip" type="button" data-metric="Weekly (7d)" aria-pressed="true">Hebdomadaire (7d)</button>
           <button class="chip" type="button" data-metric="Fable (7d)" aria-pressed="false">Fable (7d)</button>
         </div>
         <span class="mpill solid">
           <span class="item"><span class="ico" style="--icon:url(../assets/claude.svg)"></span><span class="val" id="miniVal">57%</span></span>
-          <span class="mini-label" id="miniLabel">Weekly (7d)</span>
+          <span class="mini-label" id="miniLabel">Hebdomadaire (7d)</span>
         </span>
-        <p class="small">Choisissez ci-dessus pour voir ce que la pastille afficherait. Dans l'app, il en va de même dans <b>Quoi surveiller</b> — et le sous-menu de chaque fournisseur a la case <b>Surveiller ce CLI</b> pour le désactiver.</p>
+        <p class="small">Choisissez ci-dessus pour voir ce que la pastille afficherait. Dans l'app, il en va de même dans <b>Quoi surveiller</b> ; pour désactiver un fournisseur, utilisez le menu <b>Éléments</b>.</p>
       </div>
       <figure class="frame reveal">
         <button class="zoom" type="button" aria-label="Agrandir la capture de Quoi surveiller">
@@ -1457,6 +1459,11 @@ cd vigia && ./install.sh">copier</button></div>
         <figcaption><b>Trois niveaux :</b> fournisseur → limite → valeur actuelle de chaque fenêtre.</figcaption>
       </figure>
     </div>
+      <div class="ring-feature reveal">
+        <h3>Apparence des limites : 5h et 7d dans un anneau.</h3>
+        <p>Dans <b>Apparence des limites</b>, remplacez les nombres par des anneaux : double concentrique, divisé (7d plus long, 5h plus court) ou deux anneaux côte à côte — avec l'icône de chaque IA au centre et les pourcentages à droite, 5h en haut et 7d en bas. Il y a aussi l'anneau 5h seul, l'anneau 7d seul, le classique et l'option de masquer les pourcentages.</p>
+        <div class="chips"><span>Anneau double</span><span>Anneau divisé</span><span>Deux anneaux</span><span>5h seul</span><span>7d seul</span><span>Classique</span></div>
+      </div>
   </div>
 </section>
 
@@ -1670,6 +1677,7 @@ cd vigia && ./install.sh">copier</button></div>
   const ANCHORS = ["top-left", "top-center", "top-right", "middle-left", "middle-center", "middle-right",
     "bottom-left", "bottom-center", "bottom-right"];
   const METRICS = { "Session (5h)": 5, "Weekly (7d)": 57, "Fable (7d)": 100 };
+  const METRIC_NAMES = {"Session (5h)": "Session (5h)", "Weekly (7d)": "Hebdomadaire (7d)", "Fable (7d)": "Fable (7d)"};
   const CHOICES = {
     size: ["small", "medium", "large"], iconStyle: ["brand", "mono", "alert"], anchor: ANCHORS,
     language: ["auto", "pt", "en", "es", "fr", "de"], metric: Object.keys(METRICS),
@@ -2246,7 +2254,7 @@ cd vigia && ./install.sh">copier</button></div>
     row.setAttribute("role", "radio");
     row.dataset.metric = name;
     const label = document.createElement("span");
-    label.textContent = name;
+    label.textContent = METRIC_NAMES[name] || name;
     const bar = document.createElement("span");
     bar.className = "mbar";
     const fill = document.createElement("i");
@@ -2271,7 +2279,7 @@ cd vigia && ./install.sh">copier</button></div>
     });
     chips.forEach((chip) => chip.setAttribute("aria-pressed", String(chip.dataset.metric === state.metric)));
     setVal($("#miniVal"), METRICS[state.metric]);
-    $("#miniLabel").textContent = state.metric;
+    $("#miniLabel").textContent = METRIC_NAMES[state.metric] || state.metric;
   });
 
   // -------------------------------------------------------------- bento: temas

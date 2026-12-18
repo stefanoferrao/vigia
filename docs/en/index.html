@@ -899,6 +899,11 @@
   .note b { color: var(--text); font-weight: 600; }
 
   /* --------------------------------------------------------------- limits */
+  .ring-feature { margin-top: 28px; padding: 22px 24px; border: 1px solid var(--line-strong); border-radius: var(--r-lg); background: var(--surface-2); display: grid; gap: 10px; }
+  .ring-feature h3 { margin: 0; font-size: 20px; letter-spacing: -0.01em; }
+  .ring-feature p { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.65; }
+  .ring-feature .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+  .ring-feature .chips span { font: 500 11.5px var(--mono); color: var(--muted-2); border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; }
   .limits { display: grid; grid-template-columns: .95fr 1.05fr; gap: 32px; align-items: center; }
   @media (max-width: 880px) { .limits { grid-template-columns: 1fr; } }
   .picker { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 20px; }
@@ -1050,7 +1055,7 @@
 <main id="main">
 
 <div class="wrap hero" id="top">
-  <a class="announce" href="#limites"><b>New in 2.5.7</b><span>Detects CLIs already logged in and lets you disable each one in What to watch</span><i aria-hidden="true">→</i></a>
+  <a class="announce" href="#limites"><b>New in 2.5.12</b><span>Ring limits: 5h and 7d together, with the icon inside the ring and an option to hide percentages</span><i aria-hidden="true">→</i></a>
   <h1>How much of your AI limit is gone, <span class="grad">at a glance.</span></h1>
   <p class="lede">
     A floating pill, frameless and with no panel icon, showing the usage of each
@@ -1061,7 +1066,7 @@
     <a class="btn btn-primary" href="#instalar">Install now <span class="arrow" aria-hidden="true">→</span></a>
     <a class="btn btn-ghost" href="#temas">Try the themes</a>
   </div>
-  <p class="meta">v2.5.7 · Python 3.11+ · PySide6 · MIT · Linux and Windows</p>
+  <p class="meta">v2.5.12 · Python 3.11+ · PySide6 · MIT · Linux and Windows</p>
 
   <div class="screen-wrap">
     <div class="screen" id="screen" data-mode="island">
@@ -1206,7 +1211,7 @@
         <span class="tag">[overlay.metrics]</span>
         <h3>What to watch, per provider</h3>
         <p>5&nbsp;h session, weekly, monthly or a limit of the plan itself — like Claude's
-        <code>Fable (7d)</code>. You can also turn off a provider you do not want to watch.</p>
+        <code>Fable (7d)</code>. To turn off a provider, use the <b>Items</b> menu.</p>
         <div class="viz"><div class="mlist" id="metricList" role="radiogroup" aria-label="Limit shown for Claude"></div></div>
       </article>
 
@@ -1236,13 +1241,10 @@
       to enlarge.</p>
     </div>
     <figure class="frame reveal film">
-      <video class="film-video" controls muted loop autoplay playsinline preload="metadata" poster="../assets/vigia-2.5.7-poster.jpg" width="1920" height="1080" aria-label="VigIA 2.5.7 update film">
-        <source src="../assets/vigia-2.5.7.mp4" type="video/mp4">
+      <video class="film-video" controls muted loop autoplay playsinline preload="metadata" poster="../assets/vigia-2.5.12-poster.jpg" width="1920" height="1080" aria-label="VigIA 2.5.12 update film">
+        <source src="../assets/vigia-2.5.12.mp4" type="video/mp4">
       </video>
-      <figcaption><b>VigIA 2.5.7 in 21 seconds.</b> Automatic detection of CLIs already
-      logged in, Antigravity's quota read via <code>agy usage --json</code> and the
-      <b>Watch this CLI</b> checkbox in <b>What to watch</b>. Music: "Eunoia" by Nihilore
-      (CC BY 4.0); credits and source in <code>cinetic/vigia-update/</code>.</figcaption>
+      <figcaption><b>VigIA 2.5.12 in 17 seconds.</b> Both limits in one ring: double ring, split ring (7d longer, 5h shorter) or two rings side by side, each AI icon in the centre and the option to hide the percentages. Music: "Lore" by Nihilore (CC BY 4.0); credits and source in <code>cinetic/vigia-2.5.12/</code>.</figcaption>
     </figure>
     <div class="demos">
       <div class="reveal">
@@ -1468,8 +1470,7 @@ cd vigia && ./install.sh">copy</button></div>
           <span class="mini-label" id="miniLabel">Weekly (7d)</span>
         </span>
         <p class="small">Pick above to see what the pill would show. In the app, the same
-        happens in <b>What to watch</b> — and each provider's submenu has the
-        <b>Watch this CLI</b> checkbox to disable it.</p>
+        happens in <b>What to watch</b>; to disable a provider, use the <b>Items</b> menu.</p>
       </div>
       <figure class="frame reveal">
         <button class="zoom" type="button" aria-label="Enlarge the What to watch capture">
@@ -1478,6 +1479,11 @@ cd vigia && ./install.sh">copy</button></div>
         <figcaption><b>Three levels:</b> provider → limit → current value of each window.</figcaption>
       </figure>
     </div>
+      <div class="ring-feature reveal">
+        <h3>Limit appearance: 5h and 7d in one ring.</h3>
+        <p>In <b>Limit appearance</b>, swap the numbers for rings: concentric double, split (7d longer, 5h shorter) or two rings side by side — with each AI icon in the centre and percentages on the right, 5h on top and 7d underneath. There are also a 5h-only ring, a 7d-only ring, the classic look and an option to hide the percentages.</p>
+        <div class="chips"><span>Double ring</span><span>Split ring</span><span>Two rings</span><span>5h only</span><span>7d only</span><span>Classic</span></div>
+      </div>
   </div>
 </section>
 
