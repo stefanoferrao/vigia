@@ -28,13 +28,14 @@ CPU, RAM and GPU on the same line.
 - **CPU / RAM / GPU** optional, off by default.
 - **Which limit to show and what to watch**: in *What to watch*, choose per provider
   the window that matters — 5h session, weekly, monthly — or a limit of the plan
-  itself, such as Claude's `Fable (7d)`; in the same submenu, uncheck **Watch this
-  CLI** to disable a provider. The default is the most consumed one.
+  itself, such as Claude's `Fable (7d)`. To disable a provider, use the **Items** menu.
+  The default is the most consumed one.
 - **Limit appearance (optional)**: in *Limit appearance*, swap the numbers for
-  circular rings — concentric double ring (5h outer, weekly inner), split ring in
-  halves or two rings side by side — with percentages on the right (5h on top,
-  weekly underneath). There is also a 5h-only ring, a weekly-only ring, or the
-  classic look; it applies to every provider that reports both windows.
+  circular rings — concentric double ring (5h outer, 7d inner), split on the same
+  circle (7d longer, 5h shorter, with visible gaps) or two rings side by side — with
+  the provider icon inside the ring and percentages on the right (5h on top, 7d
+  underneath). There is also a 5h-only ring, a 7d-only ring, the classic look and an
+  option to hide the percentages; it applies to every provider that reports both windows.
 - **Island mode**: dock the pill to the top edge like a *Dynamic Island* — only a thin
   strip shows; it opens on mouse hover (or on a click, which pins it open).
   Dragging the island drops it anywhere and it **snaps to the nearest edge** (top, bottom, left or right). *Island position* in the menu offers 12 docking spots (edge × position along it).
@@ -124,6 +125,7 @@ alert_critical = 80     # ... and red from here
 hide_providers = ""     # comma-separated ids: "openai,gemini"
 hide_system = ""        # "cpu,ram,gpu" to hide system items
 limit_style = "classic" # classic | ring_5h | ring_weekly | double | split | twin
+ring_percentages = true # show 5h/7d beside the rings
 
 [overlay.metrics]       # which limit each provider shows (default: the highest usage)
 anthropic = "Weekly (7d)"
@@ -134,9 +136,8 @@ anthropic = "Weekly (7d)"
 ```
 
 To choose what appears, use the **Items** menu (a checkbox per provider and per
-CPU/RAM/GPU) or uncheck **Watch this CLI** in the provider's submenu under *What to
-watch* — the choice goes to `hide_providers` and `hide_system`. Hidden items remain
-listed in the menu, so you can bring them back. With `icon_style =
+CPU/RAM/GPU) — the choice goes to `hide_providers` and `hide_system`. Hidden items
+remain listed in the menu, so you can bring them back. With `icon_style =
 "alert"`, the numbers turn amber and red according to `alert_warn` / `alert_critical`.
 
 The `[overlay.positions]` table stores each monitor's offset (key = screen

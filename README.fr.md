@@ -28,14 +28,15 @@ Gemini, Grok…) et, si vous le souhaitez, le CPU, la RAM et le GPU sur la même
 - **CPU / RAM / GPU** optionnels, désactivés par défaut.
 - **Quelle limite afficher et quoi surveiller** : dans *Quoi surveiller*, choisissez pour chaque
   fournisseur la fenêtre qui compte — session de 5 h, hebdomadaire, mensuelle — ou une limite
-  propre au plan, comme `Fable (7d)` de Claude ; dans le même sous-menu, décochez
-  **Surveiller ce CLI** pour désactiver un fournisseur. Par défaut, c'est la plus consommée.
+  propre au plan, comme `Fable (7d)` de Claude. Pour désactiver un fournisseur,
+  utilisez le menu **Éléments**. Par défaut, c'est la plus consommée.
 - **Apparence des limites (optionnelle)** : dans *Apparence des limites*, remplacez les
-  nombres par des anneaux circulaires — double concentrique (5h à l'extérieur, semaine
-  à l'intérieur), anneau divisé en deux ou deux anneaux côte à côte — avec les
-  pourcentages à droite (5h en haut, semaine en bas). Il y a aussi l'anneau 5h seul,
-  l'anneau semaine seul, ou le classique ; s'applique à tous les fournisseurs qui
-  rapportent les deux fenêtres.
+  nombres par des anneaux circulaires — double concentrique (5h à l'extérieur, 7d à
+  l'intérieur), divisé sur le même cercle (7d plus long, 5h plus court, avec des vides
+  visibles) ou deux anneaux côte à côte — avec l'icône du fournisseur dans l'anneau et
+  les pourcentages à droite (5h en haut, 7d en bas). Il y a aussi l'anneau 5h seul,
+  l'anneau 7d seul, le classique et l'option de masquer les pourcentages ; s'applique
+  à tous les fournisseurs qui rapportent les deux fenêtres.
 - **Mode île** : ancrez la pastille au bord supérieur comme une *Dynamic Island* — seule une
   fine bande apparaît ; elle s'ouvre au survol de la souris (ou d'un clic, qui la garde ouverte).
   Glisser l'île la dépose n'importe où et elle **se colle au bord le plus proche** (haut, bas, gauche ou droite). *Position de l'île* propose 12 ancrages (bord × position sur le bord).
@@ -125,6 +126,7 @@ alert_critical = 80     # ... et rouge à partir d'ici
 hide_providers = ""     # ids séparés par des virgules : "openai,gemini"
 hide_system = ""        # "cpu,ram,gpu" pour masquer des éléments système
 limit_style = "classic" # classic | ring_5h | ring_weekly | double | split | twin
+ring_percentages = true # afficher 5h/7d à côté des anneaux
 
 [overlay.metrics]       # quelle limite chaque fournisseur affiche (par défaut : la plus forte utilisation)
 anthropic = "Weekly (7d)"
@@ -135,8 +137,7 @@ anthropic = "Weekly (7d)"
 ```
 
 Pour choisir ce qui s'affiche, utilisez le menu **Éléments** (case à cocher par fournisseur et par
-CPU/RAM/GPU) ou décochez **Surveiller ce CLI** dans le sous-menu du fournisseur sous *Quoi
-surveiller* — le choix va dans `hide_providers` et `hide_system`. Les éléments masqués
+CPU/RAM/GPU) — le choix va dans `hide_providers` et `hide_system`. Les éléments masqués
 restent listés dans le menu, on peut donc les ramener. Avec `icon_style =
 "alert"`, les chiffres passent à l'ambre et au rouge selon `alert_warn` / `alert_critical`.
 

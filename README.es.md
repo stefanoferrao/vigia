@@ -28,13 +28,15 @@ CPU, RAM y GPU en la misma línea.
 - **CPU / RAM / GPU** opcionales, desactivados por defecto.
 - **Qué límite mostrar y qué vigilar**: en *Qué vigilar*, elige por proveedor la
   ventana que importa — sesión de 5h, semanal, mensual — o un límite del propio plan,
-  como el `Fable (7d)` de Claude; en el mismo submenú, desmarca **Vigilar esta CLI**
-  para desactivar un proveedor. Por defecto se muestra el más consumido.
+  como el `Fable (7d)` de Claude. Para desactivar un proveedor, usa el menú
+  **Elementos**. Por defecto se muestra el más consumido.
 - **Apariencia de los límites (opcional)**: en *Apariencia de los límites*, cambia
-  los números por anillos circulares — doble concéntrico (5h exterior, semanal
-  interior), dividido a la mitad o dos anillos lado a lado — con los porcentajes a
-  la derecha (5h arriba, semanal abajo). También hay anillo solo de 5h, solo
-  semanal, o el clásico; vale para todos los proveedores que reportan ambas ventanas.
+  los números por anillos circulares — doble concéntrico (5h exterior, 7d interior),
+  dividido en el mismo círculo (7d más largo, 5h más corto, con huecos visibles) o
+  dos anillos lado a lado — con el icono del proveedor dentro del anillo y los
+  porcentajes a la derecha (5h arriba, 7d abajo). También hay anillo solo de 5h, solo
+  de 7d, el clásico y la opción de ocultar los porcentajes; vale para todos los
+  proveedores que reportan ambas ventanas.
 - **Modo isla**: ancla la píldora al borde superior como una *Dynamic Island* — solo
   se ve una franja fina; se abre al pasar el ratón (o con un clic, que la fija abierta).
   Al arrastrar la isla se suelta en cualquier lugar y **se pega al borde más cercano** (arriba, abajo, izquierda o derecha). *Posición de la isla* ofrece 12 anclajes (borde × posición en el borde).
@@ -124,6 +126,7 @@ alert_critical = 80     # ... y rojo a partir de aquí
 hide_providers = ""     # ids separados por coma: "openai,gemini"
 hide_system = ""        # "cpu,ram,gpu" para ocultar elementos del sistema
 limit_style = "classic" # classic | ring_5h | ring_weekly | double | split | twin
+ring_percentages = true # mostrar 5h/7d junto a los anillos
 
 [overlay.metrics]       # qué límite muestra cada proveedor (por defecto: el mayor uso)
 anthropic = "Weekly (7d)"
@@ -134,8 +137,7 @@ anthropic = "Weekly (7d)"
 ```
 
 Para elegir qué aparece, usa el menú **Elementos** (casilla por proveedor y por
-CPU/RAM/GPU) o desmarca **Vigilar esta CLI** en el submenú del proveedor en *Qué
-vigilar* — la elección va a `hide_providers` y `hide_system`. Los elementos ocultos
+CPU/RAM/GPU) — la elección va a `hide_providers` y `hide_system`. Los elementos ocultos
 siguen listados en el menú, así que se pueden volver a mostrar. Con `icon_style =
 "alert"`, los números se vuelven ámbar y rojos según `alert_warn` / `alert_critical`.
 

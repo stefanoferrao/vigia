@@ -28,13 +28,14 @@ CPU, RAM e GPU na mesma linha.
 - **CPU / RAM / GPU** opcionais, desligados por padrão.
 - **Qual limite mostrar e o que vigiar**: em *O que vigiar*, escolha por provedor a
   janela que importa — sessão de 5h, semanal, mensal — ou um limite do próprio plano,
-  como o `Fable (7d)` do Claude; no mesmo submenu, desmarque **Vigiar este CLI** para
-  desativar um provedor. O padrão é o mais consumido.
+  como o `Fable (7d)` do Claude. Para desativar um provedor, use o menu **Itens**. O
+  padrão é o mais consumido.
 - **Aparência dos limites (opcional)**: em *Aparência dos limites*, troque os números
-  por anéis circulares — duplo concêntrico (5h externo, semanal interno), dividido ao
-  meio ou dois anéis lado a lado — com as porcentagens à direita (5h em cima, semanal
-  embaixo). Também há anel só de 5h, só semanal, ou o clássico; vale para todos os
-  provedores que reportam as duas janelas.
+  por anéis circulares — duplo concêntrico (5h externo, 7d interno), dividido no mesmo
+  círculo (7d mais longo, 5h mais curto, com vãos visíveis) ou dois anéis lado a lado —
+  com o ícone do provedor dentro da argola e as porcentagens à direita (5h em cima, 7d
+  embaixo). Também há anel só de 5h, só de 7d, o clássico e a opção de esconder as
+  porcentagens; vale para todos os provedores que reportam as duas janelas.
 - **Modo ilha**: encaixe a pílula na borda de cima como uma *Dynamic Island* — só uma
   faixa fina aparece; ela abre ao passar o mouse (ou com um clique, que a fixa aberta).
   Arrastar a ilha a solta em qualquer lugar e ela **gruda na borda mais próxima** (topo, base, esquerda ou direita). Em *Posição da ilha* há 12 encaixes (borda × posição na borda).
@@ -124,6 +125,7 @@ alert_critical = 80     # ... e vermelho a partir daqui
 hide_providers = ""     # ids separados por vírgula: "openai,gemini"
 hide_system = ""        # "cpu,ram,gpu" para esconder itens do sistema
 limit_style = "classic" # classic | ring_5h | ring_weekly | double | split | twin
+ring_percentages = true # mostrar 5h/7d ao lado dos anéis
 
 [overlay.metrics]       # qual limite cada provedor mostra (padrão: o maior uso)
 anthropic = "Weekly (7d)"
@@ -134,8 +136,7 @@ anthropic = "Weekly (7d)"
 ```
 
 Para escolher o que aparece, use o menu **Itens** (checkbox por provedor e por
-CPU/RAM/GPU) ou desmarque **Vigiar este CLI** no submenu do provedor em **O que
-vigiar** — a escolha vai para `hide_providers` e `hide_system`. Itens ocultos
+CPU/RAM/GPU) — a escolha vai para `hide_providers` e `hide_system`. Itens ocultos
 continuam listados no menu, então dá para trazê-los de volta. Com `icon_style =
 "alert"`, os números ficam âmbar e vermelho conforme `alert_warn` / `alert_critical`.
 

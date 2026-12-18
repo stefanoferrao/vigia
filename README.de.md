@@ -28,13 +28,14 @@ möchtest, CPU, RAM und GPU in derselben Zeile.
 - **CPU / RAM / GPU** optional, standardmäßig aus.
 - **Welches Limit angezeigt wird und was überwacht wird**: Unter *Was überwachen* wählst du pro
   Anbieter das Fenster, das zählt — 5-Stunden-Sitzung, wöchentlich, monatlich — oder ein Limit des
-  Tarifs selbst, wie `Fable (7d)` bei Claude; im selben Untermenü deaktivierst du mit
-  **Diese CLI überwachen** einen Anbieter. Standard ist das am stärksten verbrauchte.
+  Tarifs selbst, wie `Fable (7d)` bei Claude. Um einen Anbieter zu deaktivieren, nutze
+  das Menü **Elemente**. Standard ist das am stärksten verbrauchte.
 - **Limit-Darstellung (optional)**: Unter *Limit-Darstellung* ersetzt du die Zahlen durch
-  kreisförmige Ringe — Doppelring (5h außen, Woche innen), geteilter Ring (Hälften) oder
-  zwei Ringe nebeneinander — mit den Prozentwerten rechts (5h oben, Woche unten). Es gibt
-  auch nur den 5h-Ring, nur den Wochen-Ring oder die klassische Ansicht; gilt für alle
-  Anbieter, die beide Fenster melden.
+  kreisförmige Ringe — Doppelring (5h außen, 7d innen), geteilt auf demselben Kreis (7d
+  länger, 5h kürzer, mit sichtbaren Lücken) oder zwei Ringe nebeneinander — mit dem
+  Symbol des Anbieters im Ring und den Prozentwerten rechts (5h oben, 7d unten). Es gibt
+  auch nur den 5h-Ring, nur den 7d-Ring, die klassische Ansicht und die Option, die
+  Prozentwerte auszublenden; gilt für alle Anbieter, die beide Fenster melden.
 - **Inselmodus**: Dock die Pille am oberen Rand wie eine *Dynamic Island* — nur ein schmaler
   Streifen ist sichtbar; er öffnet sich beim Darüberfahren mit der Maus (oder per Klick, der ihn offen fixiert).
   Die Insel lässt sich frei ziehen und **rastet an der nächsten Kante ein** (oben, unten, links oder rechts). *Position der Insel* bietet 12 Andockplätze (Kante × Position entlang der Kante).
@@ -124,6 +125,7 @@ alert_critical = 80     # ... und ab hier rot
 hide_providers = ""     # durch Komma getrennte IDs: "openai,gemini"
 hide_system = ""        # "cpu,ram,gpu", um Systemelemente auszublenden
 limit_style = "classic" # classic | ring_5h | ring_weekly | double | split | twin
+ring_percentages = true # 5h/7d neben den Ringen anzeigen
 
 [overlay.metrics]       # welches Limit jeder Anbieter zeigt (Standard: die höchste Nutzung)
 anthropic = "Weekly (7d)"
@@ -134,8 +136,7 @@ anthropic = "Weekly (7d)"
 ```
 
 Um festzulegen, was angezeigt wird, nutze das Menü **Elemente** (Kontrollkästchen pro Anbieter und für
-CPU/RAM/GPU) oder deaktiviere **Diese CLI überwachen** im Untermenü des Anbieters unter *Was
-überwachen* — die Auswahl landet in `hide_providers` und `hide_system`. Ausgeblendete Elemente
+CPU/RAM/GPU) — die Auswahl landet in `hide_providers` und `hide_system`. Ausgeblendete Elemente
 bleiben im Menü aufgelistet, sodass du sie zurückholen kannst. Mit `icon_style =
 "alert"` werden die Zahlen bernstein und rot gemäß `alert_warn` / `alert_critical`.
 

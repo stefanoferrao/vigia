@@ -268,6 +268,24 @@ class AlertTests(unittest.TestCase):
             self.assertEqual(config.get("hide_system"), "cpu,gpu")
 
 
+class MetricLabelTests(unittest.TestCase):
+    def test_common_report_labels_are_localized_for_display(self):
+        self.assertEqual(core.localized_metric_label("pt", "Weekly (7d)"), "Semanal (7d)")
+        self.assertEqual(core.localized_metric_label("pt", "Session (5h)"), "Sessão (5h)")
+        self.assertEqual(core.localized_metric_label("pt", "Completions"), "Autocompletar")
+        self.assertEqual(core.localized_metric_label("pt", "Codex weekly"), "Codex semanal")
+        self.assertEqual(core.localized_metric_label("pt", "Third-party models 5h"),
+                         "Modelos de terceiros 5h")
+        self.assertEqual(core.localized_metric_label("en", "Weekly (7d)"), "Weekly (7d)")
+        self.assertEqual(core.localized_metric_label("es", "Monthly"), "Mensual")
+        self.assertEqual(core.localized_metric_label("de", "weekly"), "Wöchentlich")
+
+    def test_ring_weekly_short_label_is_7d_in_every_language(self):
+        for code in core.STRINGS:
+            self.assertEqual(core.STRINGS[code]["ring_weekly"], "7d", code)
+        self.assertNotIn("watch_provider", core.STRINGS["pt"])
+
+
 class ProviderTests(unittest.TestCase):
     def test_rows_follow_report_order_and_limit(self):
         rows = core.provider_rows(SAMPLE, limit=2)
@@ -313,8 +331,11 @@ class ProviderTests(unittest.TestCase):
             with mock.patch.object(core, "LEGACY_CONFIG", os.path.join(directory, "missing.toml")):
                 config = core.Config(path)
                 self.assertEqual(config.get("limit_style"), "classic")
+                self.assertTrue(config.get("ring_percentages"))
                 config.set("limit_style", "double")
+                config.set("ring_percentages", False)
                 self.assertEqual(core.Config(path).get("limit_style"), "double")
+                self.assertFalse(core.Config(path).get("ring_percentages"))
                 config.set("limit_style", "nonsense")
                 self.assertEqual(config.get("limit_style"), "classic")
 

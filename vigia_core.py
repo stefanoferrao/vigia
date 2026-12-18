@@ -21,7 +21,7 @@ import urllib.request
 from datetime import datetime
 
 APP_NAME = "VigIA"
-VERSION = "2.5.10"
+VERSION = "2.5.12"
 IS_WINDOWS = platform.system() == "Windows"
 HOME = os.path.expanduser("~")
 MARGIN = 18
@@ -71,7 +71,6 @@ STRINGS = {
         "menu_metric": "O que vigiar",
         "metric_auto": "Maior uso (automático)",
         "metric_waiting": "Aguardando dados…",
-        "watch_provider": "Vigiar este CLI",
         "menu_limit_style": "Aparência dos limites",
         "limits_single": "Um limite",
         "limits_dual": "Dois limites (5h + semanal)",
@@ -81,8 +80,9 @@ STRINGS = {
         "style_double": "Anel duplo (concêntrico)",
         "style_split": "Anel dividido ao meio",
         "style_twin": "Dois anéis lado a lado",
+        "menu_ring_percentages": "Mostrar porcentagens nos anéis",
         "ring_5h": "5h",
-        "ring_weekly": "sem",
+        "ring_weekly": "7d",
         "menu_island": "Modo ilha (encaixar na borda)",
         "size_small": "Pequeno", "size_medium": "Médio", "size_large": "Grande",
         "icons_brand": "Cor da marca", "icons_mono": "Monocromático",
@@ -135,7 +135,6 @@ STRINGS = {
         "menu_metric": "What to watch",
         "metric_auto": "Most used (auto)",
         "metric_waiting": "Waiting for data…",
-        "watch_provider": "Watch this CLI",
         "menu_limit_style": "Limit appearance",
         "limits_single": "One limit",
         "limits_dual": "Two limits (5h + weekly)",
@@ -145,8 +144,9 @@ STRINGS = {
         "style_double": "Double ring (concentric)",
         "style_split": "Split ring (halves)",
         "style_twin": "Two rings side by side",
+        "menu_ring_percentages": "Show percentages in the rings",
         "ring_5h": "5h",
-        "ring_weekly": "wk",
+        "ring_weekly": "7d",
         "menu_island": "Island mode (dock to an edge)",
         "size_small": "Small", "size_medium": "Medium", "size_large": "Large",
         "icons_brand": "Brand colour", "icons_mono": "Monochrome",
@@ -199,7 +199,6 @@ STRINGS = {
         "menu_metric": "Qué vigilar",
         "metric_auto": "Mayor uso (automático)",
         "metric_waiting": "Esperando datos…",
-        "watch_provider": "Vigilar esta CLI",
         "menu_limit_style": "Apariencia de los límites",
         "limits_single": "Un límite",
         "limits_dual": "Dos límites (5h + semanal)",
@@ -209,8 +208,9 @@ STRINGS = {
         "style_double": "Anillo doble (concéntrico)",
         "style_split": "Anillo dividido a la mitad",
         "style_twin": "Dos anillos lado a lado",
+        "menu_ring_percentages": "Mostrar porcentajes en los anillos",
         "ring_5h": "5h",
-        "ring_weekly": "sem",
+        "ring_weekly": "7d",
         "menu_island": "Modo isla (anclar a un borde)",
         "size_small": "Pequeño", "size_medium": "Mediano", "size_large": "Grande",
         "icons_brand": "Color de marca", "icons_mono": "Monocromático",
@@ -263,7 +263,6 @@ STRINGS = {
         "menu_metric": "Quoi surveiller",
         "metric_auto": "Le plus utilisé (auto)",
         "metric_waiting": "En attente des données…",
-        "watch_provider": "Surveiller ce CLI",
         "menu_limit_style": "Apparence des limites",
         "limits_single": "Une limite",
         "limits_dual": "Deux limites (5h + semaine)",
@@ -273,8 +272,9 @@ STRINGS = {
         "style_double": "Anneau double (concentrique)",
         "style_split": "Anneau divisé en deux",
         "style_twin": "Deux anneaux côte à côte",
+        "menu_ring_percentages": "Afficher les pourcentages dans les anneaux",
         "ring_5h": "5h",
-        "ring_weekly": "sem",
+        "ring_weekly": "7d",
         "menu_island": "Mode île (ancrer à un bord)",
         "size_small": "Petit", "size_medium": "Moyen", "size_large": "Grand",
         "icons_brand": "Couleur de marque", "icons_mono": "Monochrome",
@@ -327,7 +327,6 @@ STRINGS = {
         "menu_metric": "Was überwachen",
         "metric_auto": "Höchste Nutzung (automatisch)",
         "metric_waiting": "Warte auf Daten…",
-        "watch_provider": "Diese CLI überwachen",
         "menu_limit_style": "Limit-Darstellung",
         "limits_single": "Ein Limit",
         "limits_dual": "Zwei Limits (5h + Woche)",
@@ -337,8 +336,9 @@ STRINGS = {
         "style_double": "Doppelring (konzentrisch)",
         "style_split": "Geteilter Ring (Hälften)",
         "style_twin": "Zwei Ringe nebeneinander",
+        "menu_ring_percentages": "Prozentwerte in den Ringen anzeigen",
         "ring_5h": "5h",
-        "ring_weekly": "Wo",
+        "ring_weekly": "7d",
         "menu_island": "Inselmodus (an einer Kante andocken)",
         "size_small": "Klein", "size_medium": "Mittel", "size_large": "Groß",
         "icons_brand": "Markenfarbe", "icons_mono": "Einfarbig",
@@ -385,6 +385,7 @@ ANCHORS = {
 }
 
 DEFAULTS = {
+    "ring_percentages": True,    # show the 5h / 7d numbers beside the rings
     "opacity": 0.82,
     "size": "medium",
     "icon_style": "brand",       # brand | mono | alert
@@ -829,6 +830,83 @@ def metric_display(metric):
     if isinstance(percent, (int, float)):
         return f"{percent:g}%"
     return str(metric.get("value") or "—")
+
+
+# Rótulos de janela vêm em inglês do ai-usagebar; a UI traduz só para exibir
+# (o config guarda o rótulo original para continuar casando com o relatório).
+METRIC_WORD_TRANSLATIONS = {
+    "pt": {
+        "third-party models": "modelos de terceiros",
+        "weekly": "semanal",
+        "session": "sessão",
+        "rolling": "móvel",
+        "monthly": "mensal",
+        "daily": "diário",
+        "chat": "conversa",
+        "completions": "autocompletar",
+        "credits": "créditos",
+        "requests": "requisições",
+        "tokens": "tokens",
+    },
+    "es": {
+        "third-party models": "modelos de terceros",
+        "weekly": "semanal",
+        "session": "sesión",
+        "rolling": "móvil",
+        "monthly": "mensual",
+        "daily": "diario",
+        "chat": "chat",
+        "completions": "autocompletado",
+        "credits": "créditos",
+        "requests": "solicitudes",
+        "tokens": "tokens",
+    },
+    "fr": {
+        "third-party models": "modèles tiers",
+        "weekly": "hebdomadaire",
+        "session": "session",
+        "rolling": "glissant",
+        "monthly": "mensuel",
+        "daily": "quotidien",
+        "chat": "chat",
+        "completions": "autocomplétion",
+        "credits": "crédits",
+        "requests": "requêtes",
+        "tokens": "jetons",
+    },
+    "de": {
+        "third-party models": "drittanbieter-modelle",
+        "weekly": "wöchentlich",
+        "session": "sitzung",
+        "rolling": "rollierend",
+        "monthly": "monatlich",
+        "daily": "täglich",
+        "chat": "chat",
+        "completions": "autovervollständigung",
+        "credits": "guthaben",
+        "requests": "anfragen",
+        "tokens": "tokens",
+    },
+}
+
+
+def localized_metric_label(language, label):
+    """Display-only translation of report labels ("Weekly (7d)" -> "Semanal (7d)")."""
+    text = str(label or "").strip()
+    table = METRIC_WORD_TRANSLATIONS.get(language)
+    if not text or not table:
+        return text
+    for source in sorted(table, key=len, reverse=True):
+        target = table[source]
+
+        def repl(match, target=target):
+            word = match.group(0)
+            if language == "de" or word[:1].isupper():
+                return target[:1].upper() + target[1:]
+            return target
+
+        text = re.sub(r"(?<!\w)" + re.escape(source) + r"(?!\w)", repl, text, flags=re.I)
+    return text
 
 
 def quota_metrics(entry):

@@ -827,6 +827,11 @@ class RingReading(QWidget):
         self.style = style
         self.brand = brand or ""
         self.name = name or ""
+        get = getattr(pill.app.config, "get", None)
+        try:
+            self.show_text = bool(get("ring_percentages")) if callable(get) else True
+        except (KeyError, TypeError, AttributeError):
+            self.show_text = True
         self.anim = None
         self.glide_anim = None
         self.tweens = {}
@@ -879,14 +884,18 @@ class RingReading(QWidget):
         rows = max(1, len(self.items))
         self.text_h = rows * self.line_h + (rows - 1) * self.line_gap
         self.ring_d = max(pill.css.get("ring", 22), self.text_h)
-        self.gap = max(3, pill.css["gap"] // 2)
-        self.label_w = max(lfm.horizontalAdvance(item["short"]) for item in self.items)
-        self.value_w = vfm.horizontalAdvance("100%") + 2
-        self.text_w = self.label_w + 2 + self.value_w
+        self.gap = max(3, pill.css["gap"] // 2) if self.show_text else 0
+        if self.show_text:
+            self.label_w = max(lfm.horizontalAdvance(item["short"]) for item in self.items)
+            self.value_w = vfm.horizontalAdvance("100%") + 2
+            self.text_w = self.label_w + 2 + self.value_w
+        else:
+            self.label_w = self.value_w = self.text_w = 0
         self.twin_gap = max(2, round(self.ring_d * 0.12))
         self.rings_w = (self.ring_d * 2 + self.twin_gap
                         if style == "twin" else self.ring_d)
-        self.setFixedWidth(int(round(self.rings_w + self.gap + self.text_w + 1)))
+        text_extra = (self.gap + self.text_w + 1) if self.show_text else 0
+        self.setFixedWidth(int(round(self.rings_w + text_extra)))
         self.setFixedHeight(int(round(max(self.ring_d, self.text_h))))
         self.percent = max((item["percent"] or 0 for item in self.items), default=0)
         self.critical = any(item["critical"] for item in self.items)
@@ -913,7 +922,7 @@ class RingReading(QWidget):
         lands on the exact centre pixel (no half-pixel drift on screen).
         """
         stroke = self.stroke()
-        if self.style in ("double", "split"):
+        if self.style == "double":
             outer, inner = self._ring_radii()
             hole = max(4.0, (inner - stroke / 2.0) * 2.0 - 1.5)
             wanted = hole * 0.86
@@ -1137,12 +1146,12 @@ class RingReading(QWidget):
                           item["shown"] / 100.0, item["bar"], stroke)
                 painter.restore()
         elif self.style == "split" and self.items:
-            # Codex-desktop-like split: two detached semicircles with a clear
-            # air gap; the 5h arc (top) sits on a slightly smaller radius.
+            # One circle, two detached arcs aligned on the same radius: the
+            # weekly arc is a little longer (190°) and the 5h arc shorter (146°),
+            # with 12° of air on each side so the split reads immediately.
             cx = self.ring_d / 2.0
-            half_span = 78.0  # 156° arcs, 24° of air on each side
-            arcs = ((inner, 90.0 + half_span, -2.0 * half_span),      # top: 5h, smaller
-                    (radius, -90.0 + half_span, -2.0 * half_span))    # bottom: weekly
+            arcs = ((radius, 90.0 + 73.0, -146.0),      # top: 5h, shorter
+                    (radius, -90.0 + 95.0, -190.0))     # bottom: weekly, longer
             for item, (ring_radius, start, span) in zip(self.items[:2], arcs):
                 painter.save()
                 painter.setOpacity(painter.opacity() * self.pulse_opacity(item))
@@ -1165,26 +1174,27 @@ class RingReading(QWidget):
         else:
             self._draw_icon(painter, self.ring_d / 2.0, cy)
 
-        # Percentages on the right: 5h on top, weekly underneath.
-        x_text = self.rings_w + self.gap
-        top = (height - self.text_h) / 2.0
-        secondary = QColor(core.THEME["text-secondary"])
-        primary = QColor(core.THEME["text-primary"])
-        for index, item in enumerate(self.items):
-            y = top + index * (self.line_h + self.line_gap)
-            painter.save()
-            painter.setOpacity(painter.opacity() * self.pulse_opacity(item))
-            painter.setFont(self.label_font)
-            painter.setPen(secondary)
-            painter.drawText(QRectF(x_text, y, self.label_w, self.line_h),
-                             Qt.AlignLeft | Qt.AlignVCenter, item["short"])
-            painter.setFont(self.value_font)
-            painter.setPen(mix(item["tint"], primary, self.hot * 0.55))
-            shown = item["shown"] if isinstance(item["shown"], (int, float)) else item["percent"]
-            text = f"{round(shown)}%" if isinstance(shown, (int, float)) else str(item["value"])
-            painter.drawText(QRectF(x_text + self.label_w + 2, y, self.value_w, self.line_h),
-                             Qt.AlignRight | Qt.AlignVCenter, text)
-            painter.restore()
+        # Percentages on the right: 5h on top, 7d underneath.
+        if self.show_text:
+            x_text = self.rings_w + self.gap
+            top = (height - self.text_h) / 2.0
+            secondary = QColor(core.THEME["text-secondary"])
+            primary = QColor(core.THEME["text-primary"])
+            for index, item in enumerate(self.items):
+                y = top + index * (self.line_h + self.line_gap)
+                painter.save()
+                painter.setOpacity(painter.opacity() * self.pulse_opacity(item))
+                painter.setFont(self.label_font)
+                painter.setPen(secondary)
+                painter.drawText(QRectF(x_text, y, self.label_w, self.line_h),
+                                 Qt.AlignLeft | Qt.AlignVCenter, item["short"])
+                painter.setFont(self.value_font)
+                painter.setPen(mix(item["tint"], primary, self.hot * 0.55))
+                shown = item["shown"] if isinstance(item["shown"], (int, float)) else item["percent"]
+                text = f"{round(shown)}%" if isinstance(shown, (int, float)) else str(item["value"])
+                painter.drawText(QRectF(x_text + self.label_w + 2, y, self.value_w, self.line_h),
+                                 Qt.AlignRight | Qt.AlignVCenter, text)
+                painter.restore()
         painter.end()
 
 
@@ -1377,7 +1387,8 @@ class Pill(QWidget):
             self.box.setContentsMargins(pad_h, pad_v, max(2, pad_h - 2), pad_v)
 
     def add_item(self, widget):
-        self.box.addWidget(widget, 0, Qt.AlignHCenter if self.side_docked() else Qt.Alignment())
+        align = Qt.AlignHCenter if self.side_docked() else Qt.AlignVCenter
+        self.box.addWidget(widget, 0, align)
 
     def add_gap(self, width):
         if width > 0:
@@ -1400,6 +1411,7 @@ class Pill(QWidget):
         self.clear()
         self.orient_box()
         style = self.app.config.get("icon_style")
+        lang = self.app.config.language()
         dpr = self.devicePixelRatioF()
 
         hidden_providers = self.app.hidden_items("hide_providers")
@@ -1441,12 +1453,14 @@ class Pill(QWidget):
                 value = self.ring_reading(f"provider:{row['id']}", row_style, ordered,
                                           row["brand"], row["name"])
                 detail = " · ".join(
-                    f"{spec.get('label') or spec['window']} {spec.get('value') or ''}".strip()
+                    f"{core.localized_metric_label(lang, spec.get('label')) or spec['window']} "
+                    f"{spec.get('value') or ''}".strip()
                     for spec in ordered)
                 value.setToolTip(f"{row['name']} — {detail}" if detail else row["name"])
             else:
                 value = self.reading(f"provider:{row['id']}", row["value"], row["percent"])
-                value.setToolTip(f"{row['name']} — {row['label']}" if row["label"] else row["name"])
+                label = core.localized_metric_label(lang, row["label"])
+                value.setToolTip(f"{row['name']} — {label}" if label else row["name"])
             self.add_item(value)
 
         if self.app.config.get("show_system"):
@@ -1733,7 +1747,8 @@ class Pill(QWidget):
     def sync_gear(self):
         """The gear fades in step with the border and spins into place with a little overshoot."""
         self.gear_effect.setOpacity(max(0.0, min(1.0, self.hover_t)))
-        self.gear.angle = QEasingCurve(QEasingCurve.OutBack).valueForProgress(self.hover_t) * 150
+        # Land on a tooth-aligned angle (the 8-tooth mark repeats every 45°).
+        self.gear.angle = QEasingCurve(QEasingCurve.OutBack).valueForProgress(self.hover_t) * 180
         self.gear.update()
 
     def cascade(self):
@@ -2336,6 +2351,7 @@ class VigIA(QObject):
             items_menu.addAction(action)
 
         watch_menu = self.submenu(menu, self.config.t("menu_metric"))
+        language = self.config.language()
         for entry in core.dashboard_entries(self.report):
             provider_id = str(entry.get("id") or entry.get("brand") or "")
             metrics = core.quota_metrics(entry)
@@ -2343,14 +2359,6 @@ class VigIA(QObject):
                 continue
             provider_menu = self.submenu(
                 watch_menu, str(entry.get("display_name") or entry.get("name") or provider_id))
-            watch_toggle = QAction(self.config.t("watch_provider"), provider_menu)
-            watch_toggle.setCheckable(True)
-            watch_toggle.setChecked(provider_id.lower() not in hidden_providers)
-            watch_toggle.toggled.connect(
-                lambda checked, pid=provider_id: self.toggle_provider(pid, checked))
-            provider_menu.addAction(watch_toggle)
-            self.provider_actions.append((provider_id.lower(), watch_toggle))
-            provider_menu.addSeparator()
             group = QActionGroup(provider_menu)
             choice = self.config.metric_choice(provider_id)
             chosen = None if choice == "auto" else core.matching_metric(entry, choice)
@@ -2364,7 +2372,8 @@ class VigIA(QObject):
             provider_menu.addSeparator()
             for metric in metrics:
                 label = metric.get("label") or "—"
-                action = QAction(f"{label} — {core.metric_display(metric)}", provider_menu)
+                shown_label = core.localized_metric_label(language, label)
+                action = QAction(f"{shown_label} — {core.metric_display(metric)}", provider_menu)
                 action.setCheckable(True)
                 action.setChecked(chosen is metric)
                 action.triggered.connect(
@@ -2400,6 +2409,12 @@ class VigIA(QObject):
         add_style("double", "style_double")
         add_style("split", "style_split")
         add_style("twin", "style_twin")
+        limit_menu.addSeparator()
+        ring_percentages = QAction(self.config.t("menu_ring_percentages"), limit_menu)
+        ring_percentages.setCheckable(True)
+        ring_percentages.setChecked(self.config.get("ring_percentages"))
+        ring_percentages.toggled.connect(self.set_ring_percentages)
+        limit_menu.addAction(ring_percentages)
 
         monitor_menu = self.submenu(menu, self.config.t("menu_monitor"))
         group = QActionGroup(monitor_menu)
@@ -2629,6 +2644,11 @@ class VigIA(QObject):
         if value not in core.LIMIT_STYLES:
             value = "classic"
         self.config.set("limit_style", value)
+        self.refresh_rows()
+
+    def set_ring_percentages(self, enabled):
+        """Show or hide the 5h / 7d percentages beside the rings."""
+        self.config.set("ring_percentages", bool(enabled))
         self.refresh_rows()
 
     def set_language(self, value):

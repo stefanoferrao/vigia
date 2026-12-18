@@ -62,15 +62,19 @@ class RenderTests(unittest.TestCase):
 @unittest.skipUnless(HAVE_QT, "PySide6 indisponível")
 class RingReadingTests(unittest.TestCase):
     class FakeConfig:
+        def __init__(self, **overrides):
+            self.values = {"icon_style": "brand", "ring_percentages": True}
+            self.values.update(overrides)
+
         def t(self, key, **kwargs):
             return vigia_qt.core.translate("pt", key, **kwargs)
 
         def get(self, key, default=None):
-            return "brand" if key == "icon_style" else default
+            return self.values.get(key, default)
 
     class FakePill:
-        def __init__(self):
-            self.app = SimpleNamespace(config=RingReadingTests.FakeConfig())
+        def __init__(self, **overrides):
+            self.app = SimpleNamespace(config=RingReadingTests.FakeConfig(**overrides))
             self.css = vigia_qt.SIZES["medium"]
             self.shown_memory = {}
             self.crit_memory = {}
@@ -114,7 +118,22 @@ class RingReadingTests(unittest.TestCase):
                 widget.render(pixmap)
                 self.assertFalse(pixmap.isNull())
                 self.assertEqual(widget.items[0]["short"], "5h")
-                self.assertEqual(widget.items[1]["short"], "sem")
+                self.assertEqual(widget.items[1]["short"], "7d")
+
+    def test_hiding_percentages_leaves_only_the_rings(self):
+        from PySide6.QtGui import QPixmap
+        for style in ("double", "split", "twin", "ring_5h", "ring_weekly"):
+            with self.subTest(style=style):
+                widget = vigia_qt.RingReading(
+                    self.FakePill(ring_percentages=False), "provider:openai", style,
+                    self.metrics(), brand="openai", name="Codex")
+                self.assertFalse(widget.show_text)
+                self.assertEqual(widget.text_w, 0)
+                self.assertEqual(widget.width(), int(round(widget.rings_w)))
+                pixmap = QPixmap(widget.size())
+                pixmap.fill(vigia_qt.Qt.transparent)
+                widget.render(pixmap)
+                self.assertFalse(pixmap.isNull())
 
 
 @unittest.skipUnless(HAVE_QT, "PySide6 indisponível")

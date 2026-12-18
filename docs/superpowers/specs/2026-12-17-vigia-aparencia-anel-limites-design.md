@@ -11,10 +11,12 @@ esquerda e, à direita, as porcentagens empilhadas — 5h em cima, semanal embai
 ## Objetivos
 
 - Oferecer três desenhos de dois limites ao mesmo tempo: anel duplo concêntrico
-  (externo = 5h, interno = semanal), anel dividido ao meio (metade superior = 5h
-  em raio ligeiramente menor, inferior = semanal, com vão visível entre as duas) e
-  dois anéis lado a lado (esquerdo = 5h, direito = semanal).
-- Oferecer também opções de um limite só (anel 5h, anel semanal) e o clássico.
+  (externo = 5h, interno = semanal), anel dividido no mesmo círculo (arco semanal
+  mais longo, 190°; arco de 5h mais curto, 146°; 12° de vão em cada lado) e dois
+  anéis lado a lado (esquerdo = 5h, direito = 7d).
+- Oferecer também opções de um limite só (anel 5h, anel 7d) e o clássico.
+- Permitir esconder as porcentagens (`ring_percentages = false`), deixando só as
+  argolas com o ícone do provedor no centro.
 - Valer para todos os provedores que reportem as duas janelas; quem não tem o par
   continua no visual clássico.
 - Menu organizado: submenu **Aparência dos limites** com seções **Um limite** e
@@ -39,8 +41,13 @@ esquerda e, à direita, as porcentagens empilhadas — 5h em cima, semanal embai
 - Movimento com o vocabulário do Cinetic: `ease_out` cúbico no preenchimento
   (420 ms), revelação com leve overshoot, brilho suave no hover/mudança e pulso
   de opacidade quando crítico, sem animar além do padrão do app.
-- Texto à direita em duas linhas tabulares: `5h`/`sem` + porcentagem, alinhadas à
-  direita; dica (tooltip) traz os rótulos completos.
+- Texto à direita em duas linhas tabulares: `5h`/`7d` + porcentagem, alinhadas à
+  direita; dica (tooltip) traz os rótulos completos. O ícone é desenhado com
+  paridade de pixels com o diâmetro da argola para ficar exatamente centralizado.
+- Rótulos de janela vindos em inglês do `ai-usagebar` são traduzidos só na
+  exibição do menu e das dicas ("Weekly (7d)" → "Semanal (7d)"); o config guarda
+  o rótulo original e **Vigiar este CLI** saiu de *O que vigiar* (desativação
+  fica no menu **Itens**).
 
 ## Testes
 
